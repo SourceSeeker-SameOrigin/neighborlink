@@ -22,6 +22,10 @@ async function run(phase) {
   assert.equal(page.data.ownerId, first._id);
   assert.equal(page.data.canRetry, true);
 
+  if (phase === 'after-success-switch') {
+    await page.retryWelcome();
+    env.app.globalData.user = secondScope;
+  }
   if (phase === 'before-click') env.app.globalData.user = secondScope;
   const pending = page.retryWelcome();
   if (phase === 'during-request' || phase === 'hidden-during-request') {
@@ -40,7 +44,10 @@ async function run(phase) {
   const desired = phase === 'normal'
     ? observed.writes === 1 && observed.reads === 2 && !observed.retrying &&
       Boolean(observed.retryMessage)
-    : phase === 'before-click'
+    : phase === 'after-success-switch'
+      ? observed.writes === 1 && observed.reads === 3 && !observed.retrying &&
+        observed.ownerCommunityId === secondScope.communityId && !observed.retryMessage
+      : phase === 'before-click'
       ? observed.writes === 0 && observed.reads === 2 && !observed.retrying &&
         observed.ownerCommunityId === secondScope.communityId
       : phase === 'during-request'
@@ -54,7 +61,7 @@ async function run(phase) {
 
 async function main() {
   const results = [];
-  for (const phase of ['normal', 'before-click', 'during-request', 'hidden-during-request'])
+  for (const phase of ['normal', 'before-click', 'during-request', 'hidden-during-request', 'after-success-switch'])
     results.push(await run(phase));
   const failed = results.filter(result => !result.desired);
   console.log(JSON.stringify({ scope: 'P37 actual page; synthetic account/communities; zero cloud calls',
