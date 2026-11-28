@@ -107,7 +107,7 @@
 |P33|驿站账号审核<br>admin/stations/stations|管理员；物业按接口与小区限制|核心或按操作关联模块|驿站审核读取成功无申请；QA18失败隔离通过|未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF|待确认|
 |P34|站内消息<br>chat/list/list|真实微信用户，业务页需对应绑定/参与关系|chat|聊天列表功能关闭，仅错误重试，无虚假空结果|未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF|待确认|
 |P35|聊天<br>chat/room/room|真实微信用户，业务页需对应绑定/参与关系|chat|无会话提示，图片/发送禁用实景；QA20恢复与离页迟到响应隔离通过|未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF|待确认|
-|P36|优惠券中心<br>coupons/center/center|真实微信用户，业务页需对应绑定/参与关系|coupons|优惠券中心功能关闭提示已看|未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF|待确认|
+|P36|优惠券中心<br>coupons/center/center|真实微信用户，业务页需对应绑定/参与关系|coupons|优惠券中心功能关闭提示已看；QA265 同账号切小区时旧领券卡片与迟到结果 4/4 隔离检查通过|QA266 跨小区待确认领取恢复待统一决策；实际发券、四宽和真机完整业务闭环仍待验|待确认|
 |P37|我的优惠券<br>coupons/mine/mine|真实微信用户，业务页需对应绑定/参与关系|coupons|我的券功能关闭提示及领券中心入口已看；QA264 同账号切小区前后新人赠券重试及旧反馈清理 5/5 隔离检查通过|实际发券、四宽及真机完整业务闭环仍待验|待确认|
 |P38|需求广场<br>board/list/list|真实微信用户，业务页需对应绑定/参与关系|board / travelCarry|需求列表功能关闭，三类标签居中已看|未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF|待确认|
 |P39|求助详情<br>board/detail/detail|真实微信用户，业务页需对应绑定/参与关系|board / travelCarry|QA25缺编号提示/按钮实景通过；实点返回board/list/list：需求广场暂未开放|未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF|待确认|
