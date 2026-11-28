@@ -11,7 +11,7 @@ function present(item) {
     thresholdText: item.threshold ? '满 ' + yuan(item.threshold) + ' 元可用' : '无门槛' };
 }
 
-const firstPage = { offset: 0, hasMore: false, loadingMore: false, moreError: '', ownerId: '' };
+const firstPage = { offset: 0, hasMore: false, loadingMore: false, moreError: '', ownerId: '', ownerCommunityId: '' };
 
 Page({
   ...lifecycle,
@@ -26,6 +26,7 @@ Page({
     return readList(this, { ...firstPage, list: [], canRetry: false, retrying: false }, '优惠券加载失败', async (user, options) => {
       const result = await api.call('coupon', 'mine', { offset: 0 }, options);
       return { canRetry: true, list: result.list.map(present), ownerId: user._id,
+        ownerCommunityId: user.communityId,
         offset: result.nextOffset || 0, hasMore: !!result.hasMore };
     }, this._pendingClaim);
   },
@@ -55,13 +56,12 @@ Page({
   async retryWelcome() {
     const visible = currentVisit(this);
     const user = getApp().globalData.user;
-    if (!visible() || !user?._id || user._id !== this.data.ownerId) {
-      this.setData({ ...firstPage, list: [], canRetry: false });
-      return;
-    }
+    if (!visible() || this._pendingClaim || this.data.retrying) return;
+    if (!user?._id || user._id !== this.data.ownerId || user.communityId !== this.data.ownerCommunityId)
+      return this.load();
     const active = () => visible() && getApp().globalData.user?._id === user._id &&
       getApp().globalData.user?.communityId === user.communityId;
-    if (this._pendingClaim || this.data.retrying || !this.data.canRetry) return;
+    if (!this.data.canRetry) return;
     this.setData({ retrying: true, retryError: '', retryMessage: '' });
     try {
       this._pendingClaim = api.call('user', 'retryWelcomeCoupons', {},
@@ -76,6 +76,7 @@ Page({
     } finally {
       this._pendingClaim = null;
       if (active()) this.setData({ retrying: false });
+      else if (visible()) await this.load();
     }
   }
 });
