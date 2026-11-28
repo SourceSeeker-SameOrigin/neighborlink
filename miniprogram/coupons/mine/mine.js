@@ -57,8 +57,10 @@ Page({
     const visible = currentVisit(this);
     const user = getApp().globalData.user;
     if (!visible() || this._pendingClaim || this.data.retrying) return;
-    if (!user?._id || user._id !== this.data.ownerId || user.communityId !== this.data.ownerCommunityId)
+    if (!user?._id || user._id !== this.data.ownerId || user.communityId !== this.data.ownerCommunityId) {
+      this.setData({ retryError: '', retryMessage: '' });
       return this.load();
+    }
     const active = () => visible() && getApp().globalData.user?._id === user._id &&
       getApp().globalData.user?.communityId === user.communityId;
     if (!this.data.canRetry) return;
@@ -76,7 +78,10 @@ Page({
     } finally {
       this._pendingClaim = null;
       if (active()) this.setData({ retrying: false });
-      else if (visible()) await this.load();
+      else if (visible()) {
+        this.setData({ retryError: '', retryMessage: '' });
+        await this.load();
+      }
     }
   }
 });
