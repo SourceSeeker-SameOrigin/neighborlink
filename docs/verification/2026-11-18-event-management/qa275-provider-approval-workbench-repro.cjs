@@ -24,6 +24,8 @@ async function run() {
   const serverStatus = await db.call('provider', 'myStatus');
   assert.equal(serverStatus.ok, true, 'service status endpoint accepts approved provider with resident role');
   assert.equal(serverStatus.data.provider.status, 'approved');
+  const serverTasks = await db.call('provider', 'myTasks');
+  assert.equal(serverTasks.ok, true, 'service task endpoint accepts approved provider with resident role');
   const calls = [];
   const env = runtime((name, action) => {
     calls.push(name + '.' + action);
@@ -47,7 +49,7 @@ async function run() {
   assert.deepEqual(calls, [], 'four pages blocked before business read');
   console.log(JSON.stringify({ scope: 'actual admin review, user login, workbench page; synthetic records',
     approved: db.data.providers[0].status, loginRoles: login.data.profile.roles,
-    serverStatus: serverStatus.data.provider.status,
+    serverStatus: serverStatus.data.provider.status, serverTasks: serverTasks.data.list.length,
     pages, businessRequests: calls,
     realCloudCalls: 0 }, null, 2));
 }
