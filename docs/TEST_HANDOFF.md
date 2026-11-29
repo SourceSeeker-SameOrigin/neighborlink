@@ -1456,3 +1456,5 @@ QA271 使用活动管理 P50 实际页面与合成管理员、物业、商家测
 **2026-11-29 QA283–QA285 全页分诊**：69 页中 64 页有可比较的在途业务读取和返回入口；61 页返回后发新读取，未发新读取的 3 页恰为已记录的 QA282。另对 64 页各测读取中换人的旧成功、普通拒绝和 `E_FORBIDDEN`，共 192 组；均未追加后续请求或进入就绪态，旧成功结果未被接纳。两类旧拒绝中同一组 16 页把 A 的合成错误原文写入 B 页面；权限拒绝未使 B 强行跳首页，QA285 已按 5W2H 登记待统一决策。复跑 `verification/2026-11-18-event-management/qa283-all-page-return-during-inflight-scan.cjs` 和 `verification/2026-11-18-event-management/qa284-all-page-visible-identity-change-scan.cjs`。本轮无开发云、真机或真实业务写入。
 
 **2026-11-29 QA286 页面路由契约检查**：从 `app.json` 枚举 69 页和 3 个 tab 页，逐项确认页面 JS/WXML 存在；扫描 137 个静态页面 URL、18 个服务目录入口和首页 4 个核心服务的目标路径，未发现未注册页面或错误的 `switchTab` 目标。复跑 `verification/2026-11-18-event-management/qa286-route-contract-scan.cjs`。动态广告目标、微信原生导航结果和 69 页视觉/业务验收不在此静态检查范围内。
+
+**2026-11-29 QA287 首页目录入口隔离回归**：实际 P01 页面代码接合成小区与本人会话，19 个扩展目录分别核对关闭时不跳转且提示、开启时导航到规定页面、换人后旧页面点击不跳转；另核对未绑定时进入门牌页，合计 58 个入口对照，无云写入。复跑 `verification/2026-11-18-event-management/qa287-home-catalog-gating.cjs`。真实功能开关、原生点击及目标页业务仍待验。
