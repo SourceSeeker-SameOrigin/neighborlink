@@ -1453,4 +1453,4 @@ QA271 使用活动管理 P50 实际页面与合成管理员、物业、商家测
 
 **2026-11-29 QA45 已批准边界回归修复**：P13 同一住户申请读取失败后，保留原证件文件引用与所选小区供只读重试；离页后的上传迟到回调不再写页面。原 QA43–QA45 专项 15/15、P13 换人保护 7/7、Jest 55 套 653 项通过，代码提交 `fbd2d74` 已推送。QA282 的跨页在途读取缺口仍待统一决策，真实证件上传和申请未验。
 
-**2026-11-29 QA283–QA285 全页分诊**：69 页中 64 页有可比较的在途业务读取和返回入口；61 页返回后发新读取，未发新读取的 3 页恰为已记录的 QA282。另对 64 页各测读取中换人的旧成功和旧拒绝，共 128 组；均未追加后续请求或进入就绪态，旧成功结果未被接纳。旧拒绝中 16 页把 A 的合成错误原文写入 B 页面，已作为 QA285 按 5W2H 登记待统一决策。复跑 `verification/2026-11-18-event-management/qa283-all-page-return-during-inflight-scan.cjs` 和 `verification/2026-11-18-event-management/qa284-all-page-visible-identity-change-scan.cjs`。本轮无开发云、真机或真实业务写入。
+**2026-11-29 QA283–QA285 全页分诊**：69 页中 64 页有可比较的在途业务读取和返回入口；61 页返回后发新读取，未发新读取的 3 页恰为已记录的 QA282。另对 64 页各测读取中换人的旧成功、普通拒绝和 `E_FORBIDDEN`，共 192 组；均未追加后续请求或进入就绪态，旧成功结果未被接纳。两类旧拒绝中同一组 16 页把 A 的合成错误原文写入 B 页面；权限拒绝未使 B 强行跳首页，QA285 已按 5W2H 登记待统一决策。复跑 `verification/2026-11-18-event-management/qa283-all-page-return-during-inflight-scan.cjs` 和 `verification/2026-11-18-event-management/qa284-all-page-visible-identity-change-scan.cjs`。本轮无开发云、真机或真实业务写入。
