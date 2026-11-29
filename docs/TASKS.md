@@ -1069,3 +1069,13 @@ QA235–QA252 共 18 个待决复现脚本在当前分支逐一重跑，均退�
 ## QA272 P52 喂宠清单首次会话换人加载态（2026-11-29，待统一决策）
 
 补充全 69 页合成 A→B 首次会话扫描：67 个需登录页面均未在旧 A 结果后继续发云请求；其中 P50 和 P52 停留在加载态。P52 实际页面 4 项专项：本人正常读取通过；A 会话迟到或清单结果迟到而当前已为 B，均 `loading=true` 且无错误；加载成功后同账号撤销服务员角色，旧“登记未完成”仍发一次 `pet.markMissed`。接口均被本地拦截，服务端仍核对服务员资格和指派，真实影响未知。推荐的可见页本人／订单／资格／轮次核对、范围变化后结束加载并只读重试已列入待决台账；本轮未改 P52 生产代码。复跑 `node docs/verification/2026-11-18-event-management/qa272-all-page-first-session-owner-scan.cjs` 和 `node docs/verification/2026-11-18-event-management/qa272-pet-work-first-session-repro.cjs`；脚本退出 0 表示缺口稳定复现，不代表修复通过。
+
+## QA273 全页业务读取被拒对照（2026-11-29，已通过隔离检查）
+
+对 `app.json` 的 69 页传合成已绑定身份、详情编号及会话编号，拦截并拒绝所有业务读取。64 页实际发起读取：未捕获异常 0、持续加载 0；63 页显示错误或导航，P10“我的”页仅附加聊天未读读取失败，保留已授权本人资料并将未读数降为 0，符合现有局部容错。余下 2 页为公开法律文本，3 页需用户先操作表单才进入业务请求（商家预约、驿站建批次、回收预约），本轮不计其失败路径通过。复跑 `node docs/verification/2026-11-18-event-management/qa273-all-page-business-read-failure-scan.cjs`。全部为本地隔离接口，不代表真实云端、按钮、视觉或 69 页完整验收。
+
+## QA274 三张表单的业务请求被拒对照（2026-11-29，已通过隔离检查）
+
+对 QA273 未触发初始化业务读取的 P60 商家预约、P63 驿站建批次和 P68 回收预约，分别调用实际页面处理函数并将请求拦截为合成 `E_FORBIDDEN`：3/3 通过。商家预约只发 1 次 `merchant.createBooking`，保留 `lookup` 恢复态并结束忙碌；驿站只发 1 次 `station.createBatch`，随后只读调用 1 次 `lookupBatchCreation`，失败留在恢复态且结束忙碌；回收只发 1 次 `order.quote`，失败后报价为空且结束报价忙碌。复跑 `node docs/verification/2026-11-18-event-management/qa274-form-business-failure-controls.cjs`。所有请求本地截获，没有开发云建单、批次或报价；不代替真实按钮、弱网和视觉验收。
+
+关联复跑：`station-create-recovery.cjs` 20/20、`qa228-booking-community-change-repro.cjs` 通过。旧 `qa53-regression.cjs` 的一项断言仍要求“未知结果改备注后自动用新编号创建”，与当前已批准的先找原单规则冲突；已将该断言更新为“保留原编号、阻止自动重建并提示核对”，整组 21/21 通过。此处只改诊断脚本，没有改回收页面业务规则。
