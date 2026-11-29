@@ -32,10 +32,38 @@ async function scenario(changeCommunity) {
   return { ...observed, desired };
 }
 
+async function imageScenario() {
+  let releaseUpload;
+  const env = runtime(async (name, action) => {
+    assert.equal(name, 'chat');
+    if (action === 'pull') return { list: [], firstId: '', lastId: '', hasMore: false,
+      unread: 0, readOnly: false };
+    if (action === 'send') return { messageId: 'image-message' };
+    throw Error(`Unexpected chat.${action}`);
+  }, { media: { uploadPhotos: () => new Promise(resolve => {
+    releaseUpload = () => resolve(['cloud://synthetic-chat-image']);
+  }) } });
+  env.app.globalData.user = { _id: 'resident-a', communityId: 'community-a', roles: ['resident'] };
+  const page = env.instance('miniprogram/chat/room/room.js');
+  page.onLoad({ conversationId: 'idle-conversation' });
+  await page.onShow();
+  const pending = page.image();
+  assert.equal(typeof releaseUpload, 'function');
+  env.app.globalData.user = { ...env.app.globalData.user, communityId: 'community-b' };
+  releaseUpload();
+  await pending;
+  const observed = { sends: env.requests.filter(request => request[1] === 'send').length,
+    ready: page.data.ready, messages: page.data.messages.length, error: page.data.error };
+  page.onHide();
+  return { ...observed, desired: observed.sends === 0 && !observed.ready };
+}
+
 async function main() {
   const results = [await scenario(false), await scenario(true)];
   assert.deepEqual(results.map(result => result.desired), [true, false],
     'The baseline changed; inspect results before updating the pending decision.');
+  const image = await imageScenario();
+  assert.equal(image.desired, false, 'The image callback baseline changed; inspect before updating evidence.');
   const communities = [
     { _id: 'community-a', status: 'active', features: { idle: true, chat: true } },
     { _id: 'community-b', status: 'active', features: { idle: true, chat: true } }
@@ -59,7 +87,7 @@ async function main() {
   order.data.users[0].communityId = 'community-b';
   const orderAfterSwitch = await order.call('chat', 'pull', { conversationId: 'order-conversation' });
   assert.equal(orderAfterSwitch.ok, true);
-  console.log(JSON.stringify({ scope: 'P35 and actual chat.pull; synthetic records only', results,
+  console.log(JSON.stringify({ scope: 'P35 and actual chat.pull; synthetic records only', results, image,
     backend: { idleAfterSwitch: idleAfterSwitch.code, orderAfterSwitch: orderAfterSwitch.ok,
       writes: idle.writes.length + order.writes.length } }, null, 2));
 }
