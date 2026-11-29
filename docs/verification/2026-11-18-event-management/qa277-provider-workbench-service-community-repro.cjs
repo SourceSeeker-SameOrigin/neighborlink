@@ -1,0 +1,70 @@
+// Actual provider application and workbench page with synthetic communities; no cloud access.
+const assert = require('node:assert/strict');
+const { fixture } = require('../2026-11-09-remediation/cloud-fixture.cjs');
+const { runtime } = require('../2026-11-09-remediation/page-fixture.cjs');
+
+async function applicationAcrossCommunities() {
+  const db = fixture({ allowWrites: true, records: {
+    users: [{ _id: 'worker', openid: 'worker', roles: ['resident'], communityId: 'home', phone: '13800000000' }],
+    communities: [{ _id: 'home', status: 'active' }, { _id: 'service', status: 'active' }]
+  } });
+  db.setActor('worker');
+  const result = await db.call('provider', 'apply', { communityId: 'service', realName: '测试服务员',
+    idLast4: '1234', appliedLevel: 1, agreed: true,
+    kycFileId: 'cloud://synthetic/kyc/worker/front.jpg',
+    avatarFileId: 'cloud://synthetic/providers/worker/avatar.jpg' });
+  assert.equal(result.ok, true, 'actual application accepts a service community distinct from home');
+  assert.equal(db.data.users[0].communityId, 'home');
+  assert.equal(db.data.providers[0].communityId, 'service');
+  return { residentCommunity: 'home', serviceCommunity: db.data.providers[0].communityId };
+}
+
+async function page(homeFeature, serviceFeature) {
+  const env = runtime((name, action) => {
+    assert.equal(name, 'provider');
+    if (action === 'myStatus') return { provider: { _id: 'provider-worker', status: 'approved',
+      communityId: 'service', level: 1 }, todayCount: 0, todayIncome: 0 };
+    if (action === 'myTasks') return { list: [], hasMore: false };
+    throw Error('unexpected API action: ' + action);
+  });
+  // Temporary role only bypasses the independently recorded QA275 gate in this focused test.
+  env.app.globalData.user = { _id: 'worker', roles: ['resident', 'provider'], communityId: 'home' };
+  env.app.globalData.community = { _id: 'home', features: { stationDelivery: homeFeature } };
+  env.app.globalData.provider = { _id: 'provider-worker', status: 'approved', communityId: 'service' };
+  const workbench = env.instance('miniprogram/provider/workbench/workbench.js');
+  await workbench.onShow();
+  assert.equal(workbench.data.ready, true);
+  const observed = { homeFeature, serviceFeature, shown: workbench.data.stationDeliveryEnabled,
+    shouldShow: serviceFeature, requests: env.requests.map(args => args[0] + '.' + args[1]) };
+  workbench.onHide();
+  return observed;
+}
+
+async function serviceHall(serviceFeature) {
+  const db = fixture({ global: true, records: {
+    users: [{ _id: 'worker', openid: 'worker', roles: ['resident'], communityId: 'home' }],
+    providers: [{ _id: 'provider-worker', openid: 'worker', status: 'approved', level: 1,
+      communityId: 'service', onDuty: true, insuranceUntil: new Date('2027-12-31T00:00:00Z') }],
+    communities: [{ _id: 'home', status: 'active', features: { stationDelivery: !serviceFeature } },
+      { _id: 'service', status: 'active', features: { stationDelivery: serviceFeature } }]
+  } });
+  db.setActor('worker');
+  const result = await db.call('station', 'providerHall', { offset: 0 });
+  return { ok: result.ok, code: result.code || '' };
+}
+
+(async () => {
+  const application = await applicationAcrossCommunities();
+  const hidden = await page(false, true);
+  const misleading = await page(true, false);
+  hidden.server = await serviceHall(true);
+  misleading.server = await serviceHall(false);
+  assert.equal(hidden.shown, false);
+  assert.equal(hidden.shouldShow, true);
+  assert.equal(hidden.server.ok, true, 'service community is open');
+  assert.equal(misleading.shown, true);
+  assert.equal(misleading.shouldShow, false);
+  assert.equal(misleading.server.code, 'E_FEATURE_OFF', 'service community is closed');
+  console.log(JSON.stringify({ scope: 'actual provider.apply and P14 workbench; synthetic data only',
+    application, hidden, misleading, mismatches: 2, realCloudCalls: 0 }, null, 2));
+})().catch(error => { console.error(error.stack); process.exitCode = 1; });
