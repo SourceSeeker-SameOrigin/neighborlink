@@ -25,6 +25,7 @@ async function page(homeFeature, serviceFeature) {
     if (action === 'myStatus') return { provider: { _id: 'provider-worker', status: 'approved',
       communityId: 'service', level: 1 }, todayCount: 0, todayIncome: 0 };
     if (action === 'myTasks') return { list: [], hasMore: false };
+    if (action === 'hall') return { list: [], hasMore: false, nextOffset: 0 };
     throw Error('unexpected API action: ' + action);
   });
   // Temporary role only bypasses the independently recorded QA275 gate in this focused test.
@@ -34,9 +35,14 @@ async function page(homeFeature, serviceFeature) {
   const workbench = env.instance('miniprogram/provider/workbench/workbench.js');
   await workbench.onShow();
   assert.equal(workbench.data.ready, true);
+  const hall = env.instance('miniprogram/provider/hall/hall.js');
+  await hall.onShow();
+  assert.equal(hall.data.ready, true);
   const observed = { homeFeature, serviceFeature, shown: workbench.data.stationDeliveryEnabled,
+    hallShown: hall.data.stationDeliveryEnabled,
     shouldShow: serviceFeature, requests: env.requests.map(args => args[0] + '.' + args[1]) };
   workbench.onHide();
+  hall.onHide();
   return observed;
 }
 
@@ -60,11 +66,13 @@ async function serviceHall(serviceFeature) {
   hidden.server = await serviceHall(true);
   misleading.server = await serviceHall(false);
   assert.equal(hidden.shown, false);
+  assert.equal(hidden.hallShown, false);
   assert.equal(hidden.shouldShow, true);
   assert.equal(hidden.server.ok, true, 'service community is open');
   assert.equal(misleading.shown, true);
+  assert.equal(misleading.hallShown, true);
   assert.equal(misleading.shouldShow, false);
   assert.equal(misleading.server.code, 'E_FEATURE_OFF', 'service community is closed');
-  console.log(JSON.stringify({ scope: 'actual provider.apply and P14 workbench; synthetic data only',
+  console.log(JSON.stringify({ scope: 'actual provider.apply and P14/P15 provider pages; synthetic data only',
     application, hidden, misleading, mismatches: 2, realCloudCalls: 0 }, null, 2));
 })().catch(error => { console.error(error.stack); process.exitCode = 1; });
