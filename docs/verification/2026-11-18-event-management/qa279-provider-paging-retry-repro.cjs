@@ -76,7 +76,39 @@ async function earnings() {
   return result;
 }
 
-Promise.all([hall(), earnings()]).then(([taskHall, income]) => {
+async function workbenchControl() {
+  const offsets = [];
+  let failNextPage = true;
+  const env = runtime(async (name, action, data) => {
+    if (name + '.' + action === 'provider.myStatus')
+      return { provider: { status: 'approved' }, todayIncome: 0, todayCount: 0 };
+    assert.equal(name + '.' + action, 'provider.myTasks');
+    offsets.push(data.offset || 0);
+    if (data.offset === 20 && failNextPage) {
+      failNextPage = false;
+      throw Error('合成工作台续页网络失败');
+    }
+    const start = data.offset || 0;
+    const count = start === 0 ? 20 : 1;
+    return { list: Array.from({ length: count }, (_, i) =>
+      ({ _id: 'task-' + (start + i), pricing: { payAmount: 300, goodsCap: 0 },
+        createdAt: '2026-11-29T00:00:00Z' })), hasMore: start === 0 };
+  });
+  env.app.globalData.user = { _id: 'provider-a', roles: ['resident', 'provider'], communityId: 'c' };
+  const page = env.instance('miniprogram/provider/workbench/workbench.js');
+  await page.onShow();
+  assert.equal(page.data.tasks.length, 20);
+  await page.more();
+  assert.match(page.data.error, /合成工作台续页网络失败/);
+  await page.retry();
+  assert.deepEqual(offsets, [0, 20, 20], 'workbench retry remains on the failed page');
+  assert.equal(page.data.tasks.length, 21);
+  page.onHide();
+  return { offsets, visibleTasks: 21 };
+}
+
+Promise.all([hall(), earnings(), workbenchControl()]).then(([taskHall, income, workbench]) => {
   console.log(JSON.stringify({ scope: 'actual P15/P17 pages; synthetic tasks, income and network failures',
-    taskHall, income, realCloudCalls: 0, realAccepts: 0, realPayouts: 0 }, null, 2));
+    taskHall, income, workbenchControl: workbench,
+    realCloudCalls: 0, realAccepts: 0, realPayouts: 0 }, null, 2));
 }).catch(error => { console.error(error.stack); process.exitCode = 1; });
