@@ -38,8 +38,8 @@ async function scenario(changeUser) {
 
 async function main() {
   const results = [await scenario(false), await scenario(true)];
-  assert.deepEqual(results.map(result => result.desired), [true, false],
-    'The baseline changed; inspect the result before updating the pending decision.');
+  assert.deepEqual(results.map(result => result.desired), [true, true],
+    'a stale payout page must clear seller data and stop paging');
   console.log(JSON.stringify({ scope: 'P47 seller payout pagination; synthetic reads only', results }, null, 2));
 }
 

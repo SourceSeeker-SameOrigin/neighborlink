@@ -64,7 +64,7 @@ async function main() {
     'late-detail-scope', 'late-detail-role']) results.push(await run(phase));
   const failed = results.filter(result => !result.desired);
   assert.equal(results.length, 6);
-  assert.equal(failed.length, 4, 'reproduction baseline changed; inspect before editing decision record');
+  assert.equal(failed.length, 0, 'provider task must clear stale task data and actions');
   console.log(JSON.stringify({ scope: 'P16 actual task page; synthetic data; zero cloud writes',
     controlsPassed: results.length - failed.length, boundariesFailed: failed.length, failed }, null, 2));
 }

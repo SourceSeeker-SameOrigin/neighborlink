@@ -39,8 +39,15 @@ Page({
     const ownerId=this.ownerId,ownerCommunityId=this.ownerCommunityId;
     const result=await api.call('admin','managementConfig',{communityId:(this.data.communities[index]||{})._id||
       (this.editDraft?.ownerId===ownerId?this.editDraft.communityId:undefined)},{loading:false,silent:true});
-    if(sequence!==this.sequence||this.hidden||this.closed||getApp().globalData.user?._id!==ownerId||
-      getApp().globalData.user?.communityId!==ownerCommunityId)return;
+    if(sequence!==this.sequence||this.hidden||this.closed)return;
+    const currentUser=getApp().globalData.user;
+    if(currentUser?._id!==ownerId||currentUser?.communityId!==ownerCommunityId||
+      !currentUser?.roles?.includes('admin')){
+      this.editDraft=null;
+      this.clearPrivate();
+      this.setData({loading:false,error:'登录身份或权限已变化，请重新加载',canReload:true});
+      return;
+    }
     const c=result.community,g=result.global;
     this.setData({refreshCommunityId:'',refreshError:'',communities:result.communities,community:c,communityIndex:Math.max(0,result.communities.findIndex(v=>c&&v._id===c._id))});
     if(!this.globalLoaded){this.globalLoaded=true;this.setData({hotline:g.hotline||'',globalRows:form.fields(form.GLOBAL_FIELDS,g),keywordRows:form.KEYWORDS.map(([key,label])=>({key,label,value:(g[key]||[]).join('\n')}))});}

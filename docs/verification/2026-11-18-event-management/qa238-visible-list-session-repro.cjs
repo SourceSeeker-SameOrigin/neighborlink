@@ -70,7 +70,7 @@ async function main() {
   for (const item of additionalFirstSession) results.push(await run(item, 'first-session'));
   const failed = results.filter(result => !result.desired);
   assert.equal(results.length, 26);
-  assert.equal(failed.length, 19, 'reproduction baseline changed; inspect before editing decision record');
+  assert.equal(failed.length, 0, 'visible pages must show a retryable scope change');
   console.log(JSON.stringify({ scope: '12 actual pages using visible-list; synthetic users; no cloud writes',
     controlsPassed: results.filter(result => result.phase === 'normal' && result.desired).length,
     boundariesFailed: failed.length, failed }, null, 2));

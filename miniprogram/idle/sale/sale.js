@@ -10,20 +10,34 @@ Page({
   onShow() { this.hidden = false; return this.load(); },
   onHide() { this.hidden = true; this.sequence = (this.sequence || 0) + 1; this.setData({ order: null, photos: [], busy: false }); },
   onUnload() { this.closed = true; this.pendingPhotos = null; this.sequence = (this.sequence || 0) + 1; this.setData({ order: null, photos: [], busy: false }); },
-  currentOrder(sequence = this.sequence) { const user = getApp().globalData.user; return !this.hidden && !this.closed &&
-    sequence === this.sequence && !!this.ownerId && user?._id === this.ownerId &&
-    user?.communityId === this.ownerCommunityId && this.data.order?._id === this.orderId; },
+  currentOrder(sequence = this.sequence) {
+    const user = getApp().globalData.user;
+    if (this.hidden || this.closed || sequence !== this.sequence || !this.ownerId) return false;
+    if (user?._id !== this.ownerId || user?.communityId !== this.ownerCommunityId) {
+      this.setData({ loading: false, order: null, photos: [], busy: false,
+        error: '登录资料已变化，请重新加载' });
+      return false;
+    }
+    return this.data.order?._id === this.orderId;
+  },
+  changedRead(sequence, user) {
+    if (this.hidden || this.closed || sequence !== this.sequence) return true;
+    const current = getApp().globalData.user;
+    if (current?._id === user._id && current?.communityId === user.communityId) return false;
+    this.setData({ loading: false, order: null, photos: [], busy: false,
+      error: '登录资料已变化，请重新加载' });
+    return true;
+  },
   async load() {
     if (!this.orderId) return;
     const sequence = this.sequence = (this.sequence || 0) + 1;
     this.setData({ loading: true, error: '', order: null, photos: [] });
     try {
       const user = await getApp().ensureSession();
-      if (this.hidden || this.closed || sequence !== this.sequence || getApp().globalData.user?._id !== user._id) return;
+      if (this.changedRead(sequence, user)) return;
       this.ownerId = user._id; this.ownerCommunityId = user.communityId;
       const order = await api.call('order', 'detail', { orderId: this.orderId }, { loading: false, silent: true });
-      if (this.hidden || this.closed || sequence !== this.sequence || getApp().globalData.user?._id !== user._id ||
-          getApp().globalData.user?.communityId !== user.communityId) return;
+      if (this.changedRead(sequence, user)) return;
       if (!order.idleSale || !order.idleSale.seller) throw new Error('无权查看此担保订单');
       this.setData({ order, priceText: yuan(order.idleSale.price), payoutText: yuan(order.idleSale.sellerAmount) });
       if (order.status === 'accepted' && this.pendingPhotos?.ownerId === user._id &&

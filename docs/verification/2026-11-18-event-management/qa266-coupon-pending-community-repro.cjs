@@ -61,7 +61,7 @@ async function main() {
   const failed = results.filter(result => !result.desired);
   console.log(JSON.stringify({ scope: 'P36 actual page, synthetic declined retry; no real cloud writes',
     controlsPassed: results.length - failed.length, boundariesFailed: failed.length, results }, null, 2));
-  assert.equal(failed.length, 1, 'reproduction baseline changed; inspect before decision');
+  assert.equal(failed.length, 0, 'a claim may only be retried in its original community');
 }
 
 main().catch(error => { console.error(error.stack); process.exitCode = 1; });

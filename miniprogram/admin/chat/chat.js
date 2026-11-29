@@ -20,41 +20,49 @@ Page({
   onHide() {
     this.inactive = true;
     this.ownerId = '';
+    this.ownerCommunityId = '';
     this.setData({ ...emptyView(), loading: false, error: '' });
   },
   onUnload() { this.onHide(); },
   authorized() {
     const user = getApp().globalData.user;
     return !this.inactive && !!this.ownerId && user?._id === this.ownerId &&
-      user.roles?.includes('admin') && this.data.auditConfirmed;
+      user?.communityId === this.ownerCommunityId && user.roles?.includes('admin') &&
+      this.data.auditConfirmed;
   },
   invalidate() {
     this.loadSequence = (this.loadSequence || 0) + 1;
     this.ownerId = '';
+    this.ownerCommunityId = '';
     this.setData({ ...emptyView(), loading: false, error: '登录身份已变化，请重新加载' });
   },
   load() { return this.read(false); },
   loadMore() { return this.read(true); },
+  scopeMatches(user) {
+    const current = getApp().globalData.user;
+    return Boolean(user?._id && user.roles?.includes('admin') &&
+      current?._id === user._id && current.communityId === user.communityId &&
+      current.roles?.includes('admin'));
+  },
   async read(append) {
     if (this.inactive || (append && (this.data.loading || !this.data.hasMore))) return;
     if (append && !this.authorized()) return this.invalidate();
     const sequence = this.loadSequence = (this.loadSequence || 0) + 1;
-    let ownerId = append ? this.ownerId : '';
-    const isActive = () => !this.inactive && sequence === this.loadSequence &&
-      (!ownerId || getApp().globalData.user?._id === ownerId);
+    let ownerId = append ? this.ownerId : '', user;
+    const visit = () => !this.inactive && sequence === this.loadSequence;
+    const isActive = () => visit() && (!ownerId || this.scopeMatches(user));
     const afterId = append ? this.data.lastId : '';
-    if (!append) this.ownerId = '';
+    if (!append) { this.ownerId = ''; this.ownerCommunityId = ''; }
     this.setData({ ...(append ? {} : emptyView()), loading: true, error: '', pageError: '' });
     try {
-      const user = await getApp().ensureSession();
-      if (!isActive()) return;
-      if (!user?._id || !user.roles?.includes('admin') || getApp().globalData.user?._id !== user._id)
-        throw new Error('当前身份无权查看聊天审计');
+      user = await getApp().ensureSession();
+      if (!visit()) return;
+      if (!this.scopeMatches(user)) { this.invalidate(); return; }
       ownerId = user._id;
       const result = await api.call('chat', 'adminPull', { caseType: this.caseType,
         ...(this.orderId ? { orderId: this.orderId } : {}), ...(this.reportId ? { reportId: this.reportId } : {}),
         ...(append ? { afterId } : {}) }, { loading: false, silent: true, isActive, redirectOnForbidden: false });
-      if (!isActive()) return;
+      if (!isActive()) { if (visit()) this.invalidate(); return; }
       if (result.hasMore && (!result.lastId || result.lastId <= afterId)) throw new Error('消息分页位置异常，请刷新重试');
       const byId = new Map((append ? this.data.messages : []).map(item => [item._id, item]));
       for (const item of result.list) {
@@ -64,14 +72,16 @@ Page({
       // adminPull can include the reported message ahead of its chronological page.
       const messages = [...byId.values()].sort((a, b) => a._id.localeCompare(b._id));
       this.ownerId = ownerId;
+      this.ownerCommunityId = user.communityId;
       this.setData({ auditConfirmed: true, messages, lastId: result.lastId || '', hasMore: !!result.hasMore });
     } catch (error) {
-      if (!isActive()) return;
+      if (!isActive()) { if (visit()) this.invalidate(); return; }
       const message = error.message || '聊天记录读取失败，请重试';
       if (append && networkFailure(error)) this.setData({ pageError: message });
       else { this.ownerId = ''; this.setData({ ...emptyView(), error: message }); }
     } finally {
       if (isActive()) this.setData({ loading: false });
+      else if (visit() && user && !this.scopeMatches(user)) this.invalidate();
     }
   },
   preview(event) {

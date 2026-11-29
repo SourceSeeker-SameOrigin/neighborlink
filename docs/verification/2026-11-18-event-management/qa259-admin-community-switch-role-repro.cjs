@@ -48,7 +48,7 @@ async function main() {
   const failed = results.filter(result => !result.desired);
   console.log(JSON.stringify({ scope: 'P22 actual page; synthetic communities; zero cloud writes',
     controlsPassed: results.length - failed.length, boundariesFailed: failed.length, results }, null, 2));
-  assert.equal(failed.length, 1, 'reproduction baseline changed; inspect before editing decision record');
+  assert.equal(failed.length, 0, 'community switch must clear config after role revocation');
 }
 
 main().catch(error => { console.error(error.stack); process.exitCode = 1; });

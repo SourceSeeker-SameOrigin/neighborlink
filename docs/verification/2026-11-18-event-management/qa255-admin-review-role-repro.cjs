@@ -54,7 +54,7 @@ async function main() {
   const failed = results.filter(result => !result.desired);
   console.log(JSON.stringify({ scope: 'P21/P26/P30/P33 actual pages; synthetic role change; zero cloud writes',
     controlsPassed: results.length - failed.length, boundariesFailed: failed.length, results }, null, 2));
-  assert.equal(failed.length, 4, 'reproduction baseline changed; inspect before editing decision record');
+  assert.equal(failed.length, 0, 'revoked administrators cannot retain review lists');
 }
 
 main().catch(error => { console.error(error.stack); process.exitCode = 1; });

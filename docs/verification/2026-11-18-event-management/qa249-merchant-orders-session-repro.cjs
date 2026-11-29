@@ -66,7 +66,7 @@ async function main() {
     'late-list-merchant', 'late-list-role']) results.push(await run(phase));
   const failed = results.filter(result => !result.desired);
   assert.equal(results.length, 6);
-  assert.equal(failed.length, 4, 'reproduction baseline changed; inspect before editing decision record');
+  assert.equal(failed.length, 0, 'merchant orders must reject stale identity and role');
   console.log(JSON.stringify({ scope: 'P57 actual merchant order page; synthetic data; zero cloud writes',
     controlsPassed: results.length - failed.length, boundariesFailed: failed.length, failed }, null, 2));
 }

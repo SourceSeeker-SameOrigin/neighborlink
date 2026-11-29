@@ -45,7 +45,8 @@ Page({
     const sequence = this.loadSequence = (this.loadSequence || 0) + 1;
     let userId = reset ? undefined : this.readContext?.userId;
     const isActive = () => !this._closed && !this._hidden && sequence === this.loadSequence &&
-      (!userId || getApp().globalData.user?._id === userId);
+      (!userId || (getApp().globalData.user?._id === userId &&
+        getApp().globalData.user?.roles?.includes('admin')));
     const offset = reset ? 0 : this.data.offset;
     this._failedReset = reset;
     if (reset) { this.inspectSequence = (this.inspectSequence || 0) + 1; this.readContext = null; this.operation = null; }
@@ -57,6 +58,7 @@ Page({
       if (!isActive()) return;
       userId = user?._id;
       if (!userId || !Array.isArray(user.roles) || !user.roles.includes('admin')) throw new Error('仅管理员可审核商家');
+      if (!isActive()) { this.invalidateIdentity(); return; }
       const result = await api.call('merchant', 'adminList', { status: this.data.statuses[this.data.statusIndex], offset },
         { loading: false, silent: true, redirectOnForbidden: false, isActive });
       if (!isActive()) return;

@@ -15,7 +15,9 @@ Page({
   onUnload() { this.posterRequest = null; this.onHide(); },
   current(context) {
     return Boolean(context && this.visible && this.read === context.read &&
-      getApp().globalData.user?._id === context.userId);
+      getApp().globalData.user?._id === context.userId &&
+      getApp().globalData.user?.communityId === context.communityId &&
+      getApp().globalData.user?.roles?.includes('provider'));
   },
   rows(list) { return list.map(order => ({ ...order, amountText: yuan(order.pricing.payAmount + order.pricing.goodsCap),
     createdText: display(order.createdAt), slotText: slotText(order.slot) })); },
@@ -28,7 +30,8 @@ Page({
     let userId, communityId;
     const pageCurrent = () => this.visible && this.read === read;
     const current = () => pageCurrent() && (!userId || (getApp().globalData.user?._id === userId &&
-      getApp().globalData.user?.communityId === communityId));
+      getApp().globalData.user?.communityId === communityId &&
+      getApp().globalData.user?.roles?.includes('provider')));
     const apiOptions = { loading: false, silent: true, redirectOnForbidden: false, isActive: current };
     this.setData({ remainingReminders: subscriptions.remaining() });
     this.setData({ loading: true, error: '' });
@@ -37,6 +40,8 @@ Page({
       if (!current()) return;
       userId = user?._id; communityId = user?.communityId;
       if (!userId) throw Error('登录资料暂不可用，请重试');
+      if (!user?.roles?.includes('provider') || !getApp().globalData.user?.roles?.includes('provider'))
+        throw Error('登录身份已变化，请重新加载');
       if (this.posterRequest && this.posterRequest.userId !== userId) this.posterRequest = null;
       if (!current()) return;
       const result = await api.call('provider', 'myStatus', {}, apiOptions);
@@ -51,7 +56,7 @@ Page({
         stationDeliveryEnabled: Boolean(getApp().globalData.community && getApp().globalData.community.features &&
           getApp().globalData.community.features.stationDelivery),
         insuranceText: result.provider ? display(result.provider.insuranceUntil).slice(0, 10) : '' });
-      this.context = { userId, read };
+      this.context = { userId, communityId, read };
       this.setData({ ready: true, savingPoster: !!this.posterRequest });
     } catch (error) { if (current()) { this.posterRequest = null; this.setData({ savingPoster: false, error: error.message || '加载失败，请重试' }); } }
     finally {

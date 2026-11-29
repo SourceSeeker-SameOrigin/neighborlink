@@ -61,9 +61,25 @@ module.exports = function serviceForm(serviceCode, escortStartHint) {
       return !this.hidden && !this.unloaded && !!this.ownerId && user?._id === this.ownerId &&
         user?.communityId === this.ownerCommunityId;
     },
+    ownerChanged() {
+      if (this.hidden || this.unloaded) return;
+      this.invalidateRequests();
+      this.ownerId = '';
+      this.ownerCommunityId = '';
+      this.createdOrderId = '';
+      this.request = null;
+      this.pendingSlot = null;
+      this.draftPlace = undefined;
+      this.setData({ loading: false, error: '登录资料已变化，请重新加载', quoteLoading: false,
+        saving: false, community: null, addresses: [], addressText: '', slots: [], quote: null,
+        amount: '--', createdOrderId: '', recoveryHint: '', restoredDraft: false,
+        form: { ...defaults[serviceCode], note: '' },
+        ...(serviceCode === 'pet' ? { taskChoices: petTaskChoices(defaults.pet.tasks) } : {}) });
+    },
     async load() {
       this.invalidateRequests();
       const sequence = this.loadSequence;
+      const previousAddress = this.data.addresses[this.data.addressIndex];
       if (this.ownerId && (getApp().globalData.user?._id !== this.ownerId ||
           getApp().globalData.user?.communityId !== this.ownerCommunityId)) {
         this.createdOrderId = ''; this.request = null; this.pendingSlot = null; this.draftPlace = undefined;
@@ -71,11 +87,13 @@ module.exports = function serviceForm(serviceCode, escortStartHint) {
           recoveryHint: '', restoredDraft: false, couponChoice: '__auto', pointsToUse: 0,
           ...(serviceCode === 'pet' ? { taskChoices: petTaskChoices(defaults.pet.tasks) } : {}) });
       }
-      this.setData({ loading: true, error: '', community: null, quote: null, amount: '--' });
+      this.setData({ loading: true, error: '', community: null, addresses: [], addressText: '',
+        quote: null, amount: '--', quoteLoading: false });
       try {
         const user = await getApp().ensureSession();
-        if (sequence !== this.loadSequence || this.hidden || this.unloaded ||
-            getApp().globalData.user?._id !== user._id || getApp().globalData.user?.communityId !== user.communityId) return;
+        if (sequence !== this.loadSequence || this.hidden || this.unloaded) return;
+        if (getApp().globalData.user?._id !== user._id ||
+            getApp().globalData.user?.communityId !== user.communityId) { this.ownerChanged(); return; }
         const key = 'orderDraft:' + user._id + ':' + serviceCode;
         if (this.draftKey && key !== this.draftKey) {
           this.createdOrderId = ''; this.request = null; this.pendingSlot = null; this.draftPlace = undefined;
@@ -111,14 +129,23 @@ module.exports = function serviceForm(serviceCode, escortStartHint) {
         const addresses = user.addresses && user.addresses.length ? user.addresses : [{ id: '', communityId: user.communityId,
           buildingId: user.buildingId, buildingName: user.buildingName, unit: user.unit, room: user.room,
           contactName: '', contactPhone: user.phone, isDefault: true }];
-        const selected = selection || this.data.addresses[this.data.addressIndex];
+        const selected = selection || previousAddress;
         const previousIndex = selected ? addresses.findIndex(item => item.id === selected.id && item.communityId === selected.communityId) : -1;
         const addressIndex = previousIndex >= 0 ? previousIndex : Math.max(0, addresses.findIndex(item => item.isDefault));
         this.setData({ addresses, addressIndex });
         if (this.request && selected && previousIndex < 0) this.setData({ recoveryHint: '原服务地址已不可用，请核对当前地址后再提交。' });
         await this.addressChange({ detail: { value: addressIndex } });
-      } catch (error) { if (sequence === this.loadSequence && this.currentOwner()) this.setData({ error: error.message || '加载失败，请重试' }); }
-      finally { if (sequence === this.loadSequence && this.currentOwner()) this.setData({ loading: false }); }
+      } catch (error) {
+        if (sequence === this.loadSequence && !this.hidden && !this.unloaded) {
+          if (this.ownerId && !this.currentOwner()) this.ownerChanged();
+          else this.setData({ error: error.message || '加载失败，请重试' });
+        }
+      } finally {
+        if (sequence === this.loadSequence && !this.hidden && !this.unloaded) {
+          if (this.ownerId && !this.currentOwner()) this.ownerChanged();
+          else this.setData({ loading: false });
+        }
+      }
     },
     restoreDraft(user) {
       if (this.createdOrderId) { this.setData({ createdOrderId: this.createdOrderId, navigating: false }); return; }
@@ -246,16 +273,18 @@ module.exports = function serviceForm(serviceCode, escortStartHint) {
       clearTimeout(this.quoteTimer);
       this.quoteSequence = (this.quoteSequence || 0) + 1;
       const sequence = this.addressSequence = (this.addressSequence || 0) + 1;
-      const current = () => sequence === this.addressSequence && !this.hidden && !this.unloaded;
+      const current = () => sequence === this.addressSequence && this.currentOwner();
       this.setData({ addressIndex, community: null, quote: null, amount: '--', addressText: '',
         slots: [], slotIndex: 0, error: '', quoteError: '', quoteLoading: true });
       try {
         const community = await api.call('catalog', 'getCommunity', { communityId: address.communityId }, { loading: false, silent: true });
+        if (sequence === this.addressSequence && !this.hidden && !this.unloaded && !this.currentOwner()) this.ownerChanged();
         if (!current()) return;
         this.setData({ community, ...this.placeFields(community), addressText: community.name + ' ' + address.buildingName + ' ' + address.unit + ' ' + address.room });
         if (serviceCode === 'escort') this.checkEscortDate();
         this.queueQuote();
       } catch (error) {
+        if (sequence === this.addressSequence && !this.hidden && !this.unloaded && !this.currentOwner()) this.ownerChanged();
         if (current()) this.setData({ error: error.message || '地址加载失败', quoteLoading: false });
       }
     },

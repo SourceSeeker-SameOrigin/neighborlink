@@ -15,7 +15,7 @@ async function run(kind, file, readAction, phase) {
     assert.equal(name, 'merchant');
     assert.equal(action, readAction);
     const result = kind === 'workbench'
-      ? { merchant: { _id: 'merchant-a', name: '合成商家A', status: 'approved' } }
+      ? { merchant: phase === 'no-application' ? null : { _id: 'merchant-a', name: '合成商家A', status: 'approved' } }
       : { list: [{ _id: 'synthetic-service', title: '合成服务A', desc: '合成说明',
         price: 500, images: [] }], hasMore: false, nextOffset: 1 };
     if (phase.startsWith('late-') && !finishRead)
@@ -23,9 +23,10 @@ async function run(kind, file, readAction, phase) {
     return result;
   });
   const first = merchant('a');
-  env.app.globalData.user = phase === 'session-error' || phase === 'first-session' ? null : first;
+  env.app.globalData.user = phase === 'session-error' || phase === 'first-session' || phase === 'no-user' ? null : first;
   if (phase === 'session-error')
     env.app.ensureSession = async () => { throw Error('synthetic login timeout'); };
+  else if (phase === 'no-user') env.app.ensureSession = async () => null;
   else if (phase === 'first-session')
     env.app.ensureSession = () => new Promise(resolve => { finishSession = () => resolve(first); });
   else env.app.ensureSession = async () => first;
@@ -45,14 +46,20 @@ async function run(kind, file, readAction, phase) {
   }
   await pending;
   if (kind === 'workbench' && phase === 'late-role') page.orders();
+  if (kind === 'workbench' && phase === 'no-application') page.apply();
   const observed = { kind, phase, loading: page.data.loading, error: page.data.error,
     merchant: page.data.merchant?.name || '', rows: page.data.list?.length || 0,
     ready: page.data.ready || false, canEdit: kind === 'services' ? page.canEdit() : false,
     navigation: env.navigation.length };
-  const desired = phase === 'normal'
+  const desired = phase === 'no-application'
+    ? !observed.loading && !observed.error && !observed.merchant && observed.navigation === 1
+    : phase === 'normal'
     ? !observed.loading && !observed.error && (kind === 'workbench'
       ? observed.merchant === '合成商家A' : observed.rows === 1 && observed.ready && observed.canEdit)
-    : phase === 'session-error'
+    : phase === 'no-user'
+      ? !observed.loading && /登录资料暂不可用/.test(observed.error) &&
+        !observed.merchant && !observed.rows && !observed.ready
+      : phase === 'session-error'
       ? !observed.loading && /synthetic login timeout/.test(observed.error) &&
         !observed.merchant && !observed.rows && !observed.ready
       : !observed.loading && /资料.*变化|身份.*变化/.test(observed.error) &&
@@ -65,11 +72,12 @@ async function run(kind, file, readAction, phase) {
 async function main() {
   const results = [];
   for (const [kind, file, action] of pages)
-    for (const phase of ['normal', 'session-error', 'first-session', 'late-user',
+    for (const phase of ['normal', 'session-error', 'no-user', 'first-session', 'late-user',
       'late-merchant', 'late-role']) results.push(await run(kind, file, action, phase));
+  results.push(await run('workbench', pages[0][1], pages[0][2], 'no-application'));
   const failed = results.filter(result => !result.desired);
-  assert.equal(results.length, 12);
-  assert.equal(failed.length, 8, 'reproduction baseline changed; inspect before editing decision record');
+  assert.equal(results.length, 15);
+  assert.equal(failed.length, 0, 'merchant pages must reject stale identity and role');
   console.log(JSON.stringify({ scope: 'P55/P56 actual pages; synthetic merchant data; zero cloud writes',
     controlsPassed: results.length - failed.length, boundariesFailed: failed.length, failed }, null, 2));
 }

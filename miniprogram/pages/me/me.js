@@ -15,8 +15,14 @@ Page({
   visible() { return !this._closed && !this._hidden; },
   currentUser(sequence = this.sequence) {
     const user = getApp().globalData.user;
-    return this.visible() && this._ready && sequence === this.sequence && this.data.user?._id &&
-      user?._id === this.data.user._id && user.communityId === this.data.user.communityId;
+    if (!this.visible() || !this._ready || sequence !== this.sequence || !this.data.user?._id) return false;
+    if (user?._id === this.data.user._id && user.communityId === this.data.user.communityId) return true;
+    this.invalidateReads();
+    this.setData({ user: null, community: null, provider: null, merchant: null, stationApplication: null,
+      unreadTotal: 0, manage: false, canManageEvents: false, isAdmin: false, isProperty: false,
+      isMerchant: false, isStation: false, merchantLoading: false, stationLoading: false,
+      doorDeliveryBusy: false, loading: false, error: '登录资料已变化，请重新加载' });
+    return false;
   },
   invalidateReads() { this.sequence = (this.sequence || 0) + 1; this._ready = false; },
   async load() {

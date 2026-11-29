@@ -58,6 +58,15 @@ Page({
   },
   currentCreate() { const user = getApp().globalData.user; return currentVisit(this)() && !!this.user &&
     user?._id === this.user._id && user?.communityId === this.user.communityId && this.data.ready; },
+  changedRead(sequence, user) {
+    if (!currentVisit(this)() || sequence !== this.readSequence) return true;
+    const current = getApp().globalData.user;
+    if (current?._id === user._id && current?.communityId === user.communityId) return false;
+    this.clearOtherDraft();
+    this.setData({ loading: false, ready: false, loadError: true,
+      error: '登录资料已变化，请重新加载' });
+    return true;
+  },
   clearOtherDraft() {
     this.pendingPhotos = null; this.requestId = Date.now().toString(36) + '_' + Math.random().toString(36).slice(2);
     this.pendingRequest = null; this.lookupChecked = false;
@@ -121,13 +130,12 @@ Page({
     this.setData({ loading: true, ready: false, loadError: false, error: '' });
     try {
       const user = await getApp().ensureSession();
-      if (!currentVisit(this)() || sequence !== this.readSequence || getApp().globalData.user?._id !== user._id) return;
+      if (this.changedRead(sequence, user)) return;
       if (this.user && (this.user._id !== user._id || this.user.communityId !== user.communityId)) this.clearOtherDraft();
       this.user = user;
       this.restoreRequest(user);
       const community = await api.call('catalog', 'getCommunity', { communityId: user.communityId }, { loading: false, silent: true });
-      if (!currentVisit(this)() || sequence !== this.readSequence || getApp().globalData.user?._id !== user._id ||
-          getApp().globalData.user?.communityId !== user.communityId) return;
+      if (this.changedRead(sequence, user)) return;
       if (!community.enabledFeatures.board || (this.data.type === 'carry' && !community.enabledFeatures.travelCarry)) throw new Error('此功能暂未开放');
       const slotOptions = (community.dutyWindows || []).map(window => ({ ...window, label: window.start + '—' + window.end }));
       if (this.data.type === 'task' && !slotOptions.length) throw new Error('小区尚未配置值班时段，暂不能发布悬赏');
@@ -137,6 +145,7 @@ Page({
       this.setData({ ready: true });
       await this.checkOriginal(() => currentVisit(this)() && sequence === this.readSequence &&
         getApp().globalData.user?._id === user._id && getApp().globalData.user?.communityId === user.communityId);
+      if (this.changedRead(sequence, user)) return;
       if (this.pendingPhotos?.userId === user._id && this.pendingPhotos.communityId === user.communityId) {
         this.setData({ images: this.pendingPhotos.files }); this.pendingPhotos = null;
       }

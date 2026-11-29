@@ -8,18 +8,26 @@ Page({
     this._hidden = true;
     this.sequence = (this.sequence || 0) + 1;
     this._listOwnerId = null;
+    this._listCommunityId = null;
     this.setData({ rows: [], loading: false, busy: false, error: '' });
   },
   onUnload() { this.onHide(); this._closed = true; },
   currentOwner(sequence = this.sequence) {
     const user = getApp().globalData.user;
     return !this._closed && !this._hidden && sequence === this.sequence &&
-      this._listOwnerId && user?._id === this._listOwnerId && user.roles?.includes('admin');
+      this._listOwnerId && user?._id === this._listOwnerId &&
+      user?.communityId === this._listCommunityId && user.roles?.includes('admin');
   },
-  clearIfChanged(ownerId) {
-    if (this._closed || this._hidden || getApp().globalData.user?._id === ownerId) return;
+  scopeMatches(user) { const current = getApp().globalData.user; return Boolean(user?._id &&
+    current?._id === user._id && current.communityId === user.communityId &&
+    user.roles?.includes('admin') && current.roles?.includes('admin')); },
+  invalidateIdentity() {
+    if (this._closed || this._hidden) return;
+    this.sequence = (this.sequence || 0) + 1;
     this._listOwnerId = null;
-    this.setData({ rows: [], hasMore: false, loading: false, busy: false });
+    this._listCommunityId = null;
+    this.setData({ rows: [], hasMore: false, loading: false, busy: false,
+      error: '登录身份已变化，请重新加载' });
   },
   onReachBottom() { if (this.data.hasMore && !this.data.loading) this.load(); },
   retry() { return this.load(this._failedReset !== false); },
@@ -30,25 +38,28 @@ Page({
     const isActive = () => !this._closed && !this._hidden && sequence === this.sequence;
     const offset = reset ? 0 : this.data.rows.length;
     this._failedReset = reset;
-    if (reset) this._listOwnerId = null;
+    if (reset) { this._listOwnerId = null; this._listCommunityId = null; }
     this.setData({ loading: true, error: '', ...(reset ? { rows: [], hasMore: true } : {}) });
+    let user;
     try {
-      const user = await getApp().ensureSession();
+      user = await getApp().ensureSession();
       if (!isActive()) return;
-      if (getApp().globalData.user?._id !== user._id || !user.roles?.includes('admin')) throw new Error('无权查看服务员审核');
+      if (!this.scopeMatches(user)) { this.invalidateIdentity(); return; }
       if (!reset && this._listOwnerId !== user._id) throw new Error('审核身份已变化，请重新加载');
       const result = await api.call('admin', 'listProviders', { status: ['pending', 'approved', 'rejected', 'suspended', ''][this.data.statusIndex],
         offset }, { loading: false, silent: true, redirectOnForbidden: false,
-          isActive: () => isActive() && getApp().globalData.user?._id === user._id });
+          isActive: () => isActive() && this.scopeMatches(user) });
       if (!isActive()) return;
-      if (getApp().globalData.user?._id !== user._id) { this.clearIfChanged(user._id); return; }
+      if (!this.scopeMatches(user)) { this.invalidateIdentity(); return; }
       const rows = result.list.map(row => { const certs = row.certs || []; return { ...row, certs,
         escortCert: certs.includes('escort'), petCert: certs.includes('pet'),
         insuranceText: display(row.insuranceUntil).slice(0, 10), note: '' }; });
       this._listOwnerId = user._id;
+      this._listCommunityId = user.communityId;
       this.setData({ rows: reset ? rows : [...this.data.rows, ...rows], hasMore: result.hasMore });
     } catch (error) {
       if (isActive()) {
+        if (user && !this.scopeMatches(user)) { this.invalidateIdentity(); return; }
         const clear = reset || error.code === 'E_FORBIDDEN' || !this._listOwnerId ||
           getApp().globalData.user?._id !== this._listOwnerId;
         if (clear) this._listOwnerId = null;

@@ -22,7 +22,23 @@ Page({
   current(context) {
     const user = getApp().globalData.user;
     return !!(context && this.visible && context.read === this.read &&
-      context.userId === user?._id && context.merchantId === user?.merchantId);
+      context.userId === user?._id && context.merchantId === user?.merchantId &&
+      context.communityId === user?.communityId && user?.roles?.includes('merchant'));
+  },
+  changedRead(read, user) {
+    if (!this.visible || this.read !== read) return true;
+    if (!user?._id) return false;
+    const current = getApp().globalData.user;
+    if (current?._id === user._id && current?.merchantId === user.merchantId &&
+        current?.communityId === user.communityId && current?.roles?.includes('merchant')) return false;
+    this.operation = null;
+    this.pendingSave = null;
+    this.lookupChecked = false;
+    this.setData({ ...emptyDraft(), recoveredServiceId: '', recoveryHint: '', recoveryError: false });
+    this.clearContext();
+    this.setData({ loading: false, ready: false, loadError: true, busy: false,
+      error: '登录资料已变化，请重新加载' });
+    return true;
   },
   async load(options = {}) {
     const append = options.append === true;
@@ -38,7 +54,7 @@ Page({
     this.setData({ loading: true, ready: false, loadError: false, pageError: false, error: '', busy: !!this.operation });
     try {
       const user = await getApp().ensureSession();
-      if (!current()) return;
+      if (this.changedRead(read, user)) return;
       userId = user?._id; merchantId = user?.merchantId;
       if (!userId) throw Error('登录资料暂不可用，请重试');
       if (!current()) return;
@@ -61,6 +77,7 @@ Page({
       if (this.pendingSave && !this.lookupChecked) {
         const found = await api.call('merchant', 'lookupService', { requestId: this.pendingSave.requestId },
           { loading: false, silent: true, redirectOnForbidden: false, isActive: current });
+        if (this.changedRead(read, user)) return;
         if (!current()) return;
         if (!found || !Object.prototype.hasOwnProperty.call(found, 'serviceId')) throw Error('未能核实上次保存，请重新查询');
         this.lookupChecked = true;
@@ -72,6 +89,7 @@ Page({
       }
       const result = await api.call('merchant', 'myServices', { offset: append ? this.offset : 0 },
         { loading: false, silent: true, redirectOnForbidden: false, isActive: current });
+      if (this.changedRead(read, user)) return;
       if (!current()) return;
       const batch = result.list || [];
       if (!Array.isArray(batch) || (result.hasMore && !batch.length)) throw Error('服务分页结果异常，请重试');
@@ -81,7 +99,7 @@ Page({
       const list = rows.concat(batch.filter(item => { if (ids.has(item._id)) return false; ids.add(item._id); return true; })
         .map(item => ({ ...item, priceText: yuan(item.price) })));
       this.offset = offset;
-      this.context = { userId, merchantId, read };
+      this.context = { userId, merchantId, communityId: user.communityId, read };
       this.setData({ list, hasMore: result.hasMore === true, ready: true, busy: !!this.operation });
     } catch (error) {
       if (current()) {

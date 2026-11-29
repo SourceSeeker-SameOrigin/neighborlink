@@ -21,17 +21,27 @@ Page({
     this.quoteSequence = (this.quoteSequence || 0) + 1;
     this.initializing = false;
   },
+  changedScope(sequence, user) {
+    if (this.closed || this.hidden || sequence !== this.loadSequence) return true;
+    const current = getApp().globalData.user;
+    if (current?._id === user._id && current?.communityId === user.communityId) return false;
+    this.quoteSequence = (this.quoteSequence || 0) + 1;
+    this.setData({ loading: false, quoting: false, pricing: null, slots: [],
+      error: '登录资料已变化，请重新加载' });
+    return true;
+  },
   currentOwner() {
     const user = getApp().globalData.user;
     if (!this.closed && !this.hidden && this.userId && user?._id === this.userId &&
         user.communityId === this.communityId) return true;
-    if (this.userId && user?._id !== this.userId) {
+    if (this.userId && (user?._id !== this.userId || user?.communityId !== this.communityId)) {
       this.quoteSequence = (this.quoteSequence || 0) + 1;
       this.request = null;
       this.lookupChecked = false;
       this.receipt = null;
       this.setData({ createdOrderId: '', categories: this.data.categories.map(item => ({ ...item, selected: false })),
-        note: '', slots: [], slotIndex: 0, pricing: null, quoting: false, navigating: false, navigationError: '' });
+        note: '', slots: [], slotIndex: 0, pricing: null, quoting: false, navigating: false,
+        navigationError: '', loading: false, error: '登录资料已变化，请重新加载' });
     }
     return false;
   },
@@ -46,7 +56,7 @@ Page({
     try {
       const user = await getApp().ensureSession();
       if (!current()) return;
-      if (getApp().globalData.user?._id !== user._id) return;
+      if (this.changedScope(sequence, user)) return;
       if (this.userId && (this.userId !== user._id || this.communityId !== user.communityId)) {
         this.request = null;
         this.lookupChecked = false;
@@ -85,6 +95,7 @@ Page({
       if (this.request && !this.lookupChecked) {
         const result = await api.call('order', 'lookupRequest', { requestId: this.request.requestId },
           { loading: false, silent: true, redirectOnForbidden: false, isActive: current });
+        if (this.changedScope(sequence, user)) return;
         if (!current()) return;
         if (!result || !Object.prototype.hasOwnProperty.call(result, 'orderId')) throw Error('未能核实上次预约，请重新查询');
         this.lookupChecked = true;
@@ -124,13 +135,23 @@ Page({
       const result = await api.call('order', 'quote', { serviceCode: 'recycle', communityId: this.communityId,
         detail: { categories: categories.filter(item => item.selected).map(item => item.code), note: this.data.note }, metadata: true },
       { loading: false, silent: true, redirectOnForbidden: false, isActive: current });
+      const activeUser = getApp().globalData.user;
+      if (this.userId === userId && this.communityId === communityId &&
+          (activeUser?._id !== userId || activeUser?.communityId !== communityId) &&
+          !this.hidden && !this.closed) this.currentOwner();
       if (!current()) return;
       const restoredIndex = this.pendingSlot && result.slots.findIndex(item => JSON.stringify(item) === JSON.stringify(this.pendingSlot));
       const slotIndex = restoredIndex >= 0 ? restoredIndex : Math.min(this.data.slotIndex, Math.max(0, result.slots.length - 1));
       this.setData({ slots: result.slots, slotIndex, pricing: result.pricing,
         error: result.validationMessage || (result.slots.length ? '' : '暂无可预约时段') });
     } catch (error) { if (current()) this.setData({ error: error.message || '暂时无法报价' }); }
-    finally { if (current()) this.setData({ quoting: false }); }
+    finally {
+      const activeUser = getApp().globalData.user;
+      if (this.userId === userId && this.communityId === communityId &&
+          (activeUser?._id !== userId || activeUser?.communityId !== communityId) &&
+          !this.hidden && !this.closed) this.currentOwner();
+      if (current()) this.setData({ quoting: false });
+    }
   },
   note(event) { if (this.currentOwner() && !this.data.busy && !this.receipt) this.setData({ note: event.detail.value }); },
   selectSlot(event) { if (this.currentOwner() && !this.data.busy && !this.receipt) this.setData({ slotIndex: Number(event.detail.value) }); },

@@ -15,11 +15,20 @@ Page({
     this.read = (this.read || 0) + 1;
     this.setData({ ready: false, pending: '0.00', settled: '0.00', available: '0.00',
       payoutEnabled: false, canWithdraw: false, payouts: [], busy: !!this.nativePayout,
-      payoutHasMore: false, payoutNextOffset: 0, payoutPaging: false, payoutError: '' });
+      payoutHasMore: false, payoutNextOffset: 0, payoutPaging: false, payoutError: '', loading: false });
   },
   current(context) {
     return Boolean(context && this.visible !== false && context.read === this.read &&
-      getApp().globalData.user?._id === context.userId);
+      getApp().globalData.user?._id === context.userId &&
+      getApp().globalData.user?.communityId === context.communityId);
+  },
+  invalidateIdentity() {
+    if (this.visible === false) return;
+    this.nativePayout = null;
+    this.clearContext();
+    this.loadingRead = null;
+    this.setData({ loading: false, loadError: true, busy: false,
+      error: '登录资料已变化，请重新加载' });
   },
   async load(options = {}) {
     if (this.visible === false || (this.data.loading && this.loadingRead === this.read)) return;
@@ -27,26 +36,28 @@ Page({
     this.clearContext();
     const read = this.read;
     this.loadingRead = read;
-    let userId;
+    let userId, communityId;
     const current = () => this.visible !== false && this.read === read &&
-      (!userId || getApp().globalData.user?._id === userId);
+      (!userId || (getApp().globalData.user?._id === userId &&
+        getApp().globalData.user?.communityId === communityId));
     const apiOptions = { loading: false, silent: true, redirectOnForbidden: false, isActive: current };
     this.setData({ loading: true, loadError: false, error: '' });
     try {
       const user = await getApp().ensureSession();
       if (!current()) return;
       userId = user?._id;
+      communityId = user?.communityId;
       if (!userId) throw new Error('登录资料暂不可用，请重试');
-      if (!current()) return;
+      if (!current()) { if (this.visible !== false && this.read === read) this.invalidateIdentity(); return; }
       if (this.nativePayout && this.nativePayout.userId !== userId) this.nativePayout = null;
       const [income, payoutResult] = await Promise.all([
         api.call('idle', 'earnings', {}, apiOptions),
         api.call('payout', 'list', { payeeType: 'seller', offset: 0 }, apiOptions)
       ]);
-      if (!current()) return;
+      if (!current()) { if (this.visible !== false && this.read === read) this.invalidateIdentity(); return; }
       const stateText = { created: '处理中', processing: '处理中', wait_user_confirm: '待确认收款',
         success: '已到账', failed: '失败，收入已解锁', cancelled: '已撤销，收入已解锁' };
-      this.context = { userId, read };
+      this.context = { userId, communityId, read };
       this.setData({ pending: yuan(income.pending), settled: yuan(income.settled), available: yuan(income.available),
         payoutEnabled: income.payoutEnabled === true, canWithdraw: income.canWithdraw === true,
         payouts: (payoutResult.list || []).filter(item => item.payeeType === 'seller')
@@ -55,12 +66,14 @@ Page({
         payoutHasMore: payoutResult.hasMore === true, payoutNextOffset: payoutResult.nextOffset ?? (payoutResult.list || []).length });
       return this.context;
     } catch (error) {
-      if (current()) {
+      if (!current() && this.visible !== false && this.read === read) this.invalidateIdentity();
+      else if (current()) {
         this.nativePayout = null;
         this.setData({ loadError: true, busy: false, error: error.message || '收入加载失败' });
       }
     } finally {
-      if (current()) {
+      if (!current() && this.visible !== false && this.read === read) this.invalidateIdentity();
+      else if (current()) {
         this.setData({ loading: false });
         this.applyPayoutResult();
       }
@@ -68,13 +81,14 @@ Page({
   },
   async morePayouts() {
     const context = this.context;
-    if (!this.current(context) || !this.data.ready || !this.data.payoutHasMore || this.data.payoutPaging) return;
+    if (!this.current(context)) { if (context) this.invalidateIdentity(); return; }
+    if (!this.data.ready || !this.data.payoutHasMore || this.data.payoutPaging) return;
     const offset = this.data.payoutNextOffset;
     this.setData({ payoutPaging: true, payoutError: '' });
     try {
       const result = await api.call('payout', 'list', { payeeType: 'seller', offset },
         { loading: false, silent: true, redirectOnForbidden: false, isActive: () => this.current(context) });
-      if (!this.current(context)) return;
+      if (!this.current(context)) { if (this.context === context) this.invalidateIdentity(); return; }
       const seen = new Set(this.data.payouts.map(item => item.payoutId));
       const stateText = { created: '处理中', processing: '处理中', wait_user_confirm: '待确认收款',
         success: '已到账', failed: '失败，收入已解锁', cancelled: '已撤销，收入已解锁' };
@@ -84,8 +98,10 @@ Page({
           stateText: stateText[item.state] || '处理中' }))],
       payoutHasMore: result.hasMore === true, payoutNextOffset: result.nextOffset ?? offset + (result.list || []).length });
     } catch (error) {
+      if (!this.current(context) && this.context === context) this.invalidateIdentity();
       if (this.current(context)) this.setData({ payoutError: error.message || '打款记录加载失败' });
-    } finally { if (this.current(context)) this.setData({ payoutPaging: false }); }
+    } finally { if (this.current(context)) this.setData({ payoutPaging: false });
+      else if (this.context === context) this.invalidateIdentity(); }
   },
   applyPayoutResult() {
     const request = this.nativePayout;

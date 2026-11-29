@@ -23,7 +23,16 @@ Page({
   currentOwner() {
     const user = getApp().globalData.user;
     return this.visible !== false && !this._closed && Boolean(this.ownerId && user &&
-      user._id === this.ownerId && Array.isArray(user.roles) && user.roles.includes('admin'));
+      user._id === this.ownerId && user.communityId === this.ownerCommunityId &&
+      Array.isArray(user.roles) && user.roles.includes('admin'));
+  },
+  invalidatePermission() {
+    if (this.visible === false || this._closed) return;
+    this.ownerId = null; this.ownerCommunityId = null; this.posterScope = null;
+    this._communityRequest = (this._communityRequest || 0) + 1;
+    this.setData({ loading: false, ready: false, communityLoading: false, communityReady: false,
+      busy: false, communities: [], providers: [], buildings: [], poster: null,
+      error: '管理员权限已变化，请重新加载', retryAction: 'load' });
   },
   currentPoster() {
     const scope = this.posterScope;
@@ -49,7 +58,8 @@ Page({
     let userId, communityId;
     const pageCurrent = () => version === this._loadVersion && this.visible !== false && !this._closed;
     const current = () => pageCurrent() && (!userId || (getApp().globalData.user?._id === userId &&
-      getApp().globalData.user?.communityId === communityId));
+      getApp().globalData.user?.communityId === communityId &&
+      getApp().globalData.user?.roles?.includes('admin')));
     try {
       const user = await getApp().ensureSession();
       if (!pageCurrent()) return;
@@ -58,12 +68,12 @@ Page({
       if (!current()) return;
       if (!user.roles.includes('admin')) throw new Error('只有运营管理员可以生成海报码');
       const communities = await listAll('catalog', 'listCommunities', {}, { isActive: current, redirectOnForbidden: false });
-      if (!current()) return;
+      if (!current()) { if (pageCurrent()) this.invalidatePermission(); return; }
       const providers = await listAll('admin', 'listProviders', { status: 'approved' },
         { isActive: current, redirectOnForbidden: false });
-      if (!current()) return;
+      if (!current()) { if (pageCurrent()) this.invalidatePermission(); return; }
       const communityIndex = Math.max(0, communities.findIndex(item => item._id === selectedCommunity));
-      this.ownerId = userId;
+      this.ownerId = userId; this.ownerCommunityId = communityId;
       this.setData({ communities, providers, ready: true,
         communityIndex, providerIndex: 0 });
       await this.changeCommunity({ detail: { value: communityIndex } });
@@ -72,7 +82,7 @@ Page({
     } finally {
       if (version === this._loadingVersion) this._loading = false;
       if (current()) this.setData({ loading: false });
-      else if (pageCurrent() && userId) this.setData({ loading: false, error: '登录身份已变化，请重新加载', retryAction: 'load' });
+      else if (pageCurrent() && userId) this.invalidatePermission();
     }
   },
   async changeCommunity(event) {
@@ -91,7 +101,7 @@ Page({
     try {
       const detail = await api.call('catalog', 'getCommunity', { communityId: community._id },
         { loading: false, silent: true, redirectOnForbidden: false, isActive: current });
-      if (!current()) return;
+      if (!current()) { if (request === this._communityRequest && loadVersion === this._loadVersion) this.invalidatePermission(); return; }
       this.setData({ buildings: detail.buildings || [], communityReady: true });
     } catch (error) {
       if (current()) {
@@ -99,6 +109,8 @@ Page({
       }
     } finally {
       if (current()) this.setData({ communityLoading: false });
+      else if (request === this._communityRequest && loadVersion === this._loadVersion && this.visible !== false)
+        this.invalidatePermission();
     }
   },
   retry() {

@@ -7,6 +7,7 @@ Page({
     this._hidden = true;
     this.sequence = (this.sequence || 0) + 1;
     this.ownerId = '';
+    this.ownerCommunityId = '';
     this.operation = null;
     this.setData({ rows: [], hasMore: false, loading: false, busy: false, error: '' });
   },
@@ -14,7 +15,22 @@ Page({
   current() {
     const user = getApp().globalData.user;
     return !this._closed && !this._hidden && !!this.ownerId &&
-      user?._id === this.ownerId && user.roles?.includes('admin') && !this.data.loading;
+      user?._id === this.ownerId && user?.communityId === this.ownerCommunityId &&
+      user.roles?.includes('admin') && !this.data.loading;
+  },
+  scopeMatches(user) {
+    const current = getApp().globalData.user;
+    return Boolean(user?._id && user.roles?.includes('admin') &&
+      current?._id === user._id && current.communityId === user.communityId &&
+      current.roles?.includes('admin'));
+  },
+  invalidateIdentity() {
+    if (this._closed || this._hidden) return;
+    this.sequence = (this.sequence || 0) + 1;
+    this.ownerId = '';
+    this.ownerCommunityId = '';
+    this.setData({ rows: [], hasMore: false, loading: false, busy: false,
+      error: '登录身份已变化，请重新加载' });
   },
   onReachBottom() { if (this.data.hasMore && !this.data.loading) this.load(); },
   retry() { return this.load(this._failedReset !== false); },
@@ -22,29 +38,34 @@ Page({
     if (this._closed || this._hidden || (!reset && (this.data.loading || this.data.busy || !this.data.hasMore))) return;
     if (!reset && !this.current()) return this.load(true);
     const sequence = this.sequence = (this.sequence || 0) + 1;
-    let userId = '';
-    const isActive = () => !this._closed && !this._hidden && sequence === this.sequence &&
-      (!userId || getApp().globalData.user?._id === userId);
+    let userId = '', user;
+    const visit = () => !this._closed && !this._hidden && sequence === this.sequence;
+    const isActive = () => visit() && (!userId || this.scopeMatches(user));
     const offset = reset ? 0 : this.data.rows.length;
     const status = this.data.status;
     this._failedReset = reset;
-    if (reset) this.ownerId = '';
+    if (reset) { this.ownerId = ''; this.ownerCommunityId = ''; }
     this.setData({ loading: true, busy: false, error: '', ...(reset ? { rows: [], hasMore: true } : {}) });
     try {
-      const user = await getApp().ensureSession();
-      if (!isActive()) return;
-      if (!user?._id || !user.roles?.includes('admin') || getApp().globalData.user?._id !== user._id)
-        throw Error('当前身份无权查看举报审核');
+      user = await getApp().ensureSession();
+      if (!visit()) return;
+      if (!this.scopeMatches(user)) { this.invalidateIdentity(); return; }
       userId = user._id;
       const result = await api.call('content', 'listReports', { status, offset },
         { loading: false, silent: true, redirectOnForbidden: false, isActive });
-      if (!isActive()) return;
+      if (!isActive()) { if (visit()) this.invalidateIdentity(); return; }
       const rows = result.list.map(item => ({ ...item, typeLabel: TYPES[item.targetType] || item.targetType }));
       this.ownerId = userId;
+      this.ownerCommunityId = user.communityId;
       this.setData({ rows: reset ? rows : [...this.data.rows, ...rows], hasMore: result.hasMore });
-    } catch (error) { if (isActive()) this.setData({ error: error.message || '举报列表加载失败',
-      ...(reset ? { rows: [], hasMore: false } : {}) }); }
-    finally { if (isActive()) this.setData({ loading: false }); }
+    } catch (error) {
+      if (visit() && user && !this.scopeMatches(user)) this.invalidateIdentity();
+      else if (isActive()) this.setData({ error: error.message || '举报列表加载失败',
+        ...(reset ? { rows: [], hasMore: false } : {}) });
+    } finally {
+      if (visit() && user && !this.scopeMatches(user)) this.invalidateIdentity();
+      else if (isActive()) this.setData({ loading: false });
+    }
   },
   chooseStatus(event) {
     if (this._closed || this.data.busy || !['pending', 'upheld', 'dismissed'].includes(event.currentTarget.dataset.status)) return;

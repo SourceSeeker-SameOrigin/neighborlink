@@ -57,10 +57,10 @@ async function main() {
   }
   const failed = results.filter(result => !result.desired);
   assert.equal(results.length, 21);
-  assert.equal(failed.length, 13, 'reproduction baseline changed; inspect before updating decision record');
   console.log(JSON.stringify({ scope: 'seven actual admin list pages; synthetic administrators; cloud intercepted',
     controlsPassed: results.filter(result => result.phase === 'normal' && result.desired).length,
     boundariesFailed: failed.length, failed }, null, 2));
+  assert.equal(failed.length, 0, 'admin lists must end stale reads with a retryable identity message');
 }
 
 main().catch(error => { console.error(error.stack); process.exitCode = 1; });

@@ -37,6 +37,19 @@ Page({
     this.load();
     return false;
   },
+  changedReadScope(sequence, ownerId, communityId) {
+    if (this.closed || this.hidden || sequence !== this.loadSequence) return true;
+    const current = getApp().globalData.user;
+    if (current?._id === ownerId && current?.communityId === communityId) return false;
+    this.initializing = false;
+    this.userId = '';
+    this.communityId = '';
+    this.orderId = '';
+    this.setData({ loading: false, ready: false, loadError: true,
+      requirement: '', addresses: [], addressIndex: 0, recovery: '',
+      error: '登录身份或小区已变化，请重新加载' });
+    return true;
+  },
   async load() {
     if (!this.serviceId || this.closed || this.hidden || this.initializing || this.submitting) return;
     const sequence = this.loadSequence = (this.loadSequence || 0) + 1;
@@ -92,6 +105,7 @@ Page({
         const found = await api.call('merchant', 'lookupBooking', {
           serviceId: this.serviceId, requestId: this.receipt.requestId
         }, { silent: true, redirectOnForbidden: false, isActive: current });
+        if (this.changedReadScope(sequence, ownerId, ownerCommunityId)) return;
         if (!current()) return;
         if (!found || (found.orderId !== null && !found.orderId)) throw new Error('原预约结果暂不可用');
         if (found.orderId) {
