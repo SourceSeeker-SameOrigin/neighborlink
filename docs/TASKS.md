@@ -1068,7 +1068,7 @@ QA235–QA252 共 18 个待决复现脚本在当前分支逐一重跑，均退�
 
 ## QA272 P52 喂宠清单首次会话换人加载态（2026-11-29，待统一决策）
 
-补充全 69 页合成 A→B 首次会话扫描：67 个需登录页面均未在旧 A 结果后继续发云请求；其中 P50 和 P52 停留在加载态。P52 实际页面 4 项专项：本人正常读取通过；A 会话迟到或清单结果迟到而当前已为 B，均 `loading=true` 且无错误；加载成功后同账号撤销服务员角色，旧“登记未完成”仍发一次 `pet.markMissed`。接口均被本地拦截，服务端仍核对服务员资格和指派，真实影响未知。推荐的可见页本人／订单／资格／轮次核对、范围变化后结束加载并只读重试已列入待决台账；本轮未改 P52 生产代码。复跑 `node docs/verification/2026-11-18-event-management/qa272-all-page-first-session-owner-scan.cjs` 和 `node docs/verification/2026-11-18-event-management/qa272-pet-work-first-session-repro.cjs`；脚本退出 0 表示缺口稳定复现，不代表修复通过。
+补充全 69 页合成 A→B 首次会话扫描：67 个需登录页面均未在旧 A 结果后继续发云请求；其中 P50 和 P52 停留在加载态。P52 实际页面 4 项专项：本人正常读取通过；A 会话迟到或清单结果迟到而当前已为 B，均 `loading=true` 且无错误；加载成功后同账号服务员档案变为停用，旧“登记未完成”仍发一次 `pet.markMissed`。接口均被本地拦截，服务端仍核对档案状态和指派，真实影响未知。此前以 `users.roles` 的 provider 变化代表服务员资格变化的描述不准确，已按 `providers.status` 修正隔离数据和待决台账。推荐的可见页本人／订单／资格／轮次核对、范围变化后结束加载并只读重试已列入待决台账；本轮未改 P52 生产代码。复跑 `node docs/verification/2026-11-18-event-management/qa272-all-page-first-session-owner-scan.cjs` 和 `node docs/verification/2026-11-18-event-management/qa272-pet-work-first-session-repro.cjs`；脚本退出 0 表示缺口稳定复现，不代表修复通过。
 
 ## QA273 全页业务读取被拒对照（2026-11-29，已通过隔离检查）
 
@@ -1079,3 +1079,7 @@ QA235–QA252 共 18 个待决复现脚本在当前分支逐一重跑，均退�
 对 QA273 未触发初始化业务读取的 P60 商家预约、P63 驿站建批次和 P68 回收预约，分别调用实际页面处理函数并将请求拦截为合成 `E_FORBIDDEN`：3/3 通过。商家预约只发 1 次 `merchant.createBooking`，保留 `lookup` 恢复态并结束忙碌；驿站只发 1 次 `station.createBatch`，随后只读调用 1 次 `lookupBatchCreation`，失败留在恢复态且结束忙碌；回收只发 1 次 `order.quote`，失败后报价为空且结束报价忙碌。复跑 `node docs/verification/2026-11-18-event-management/qa274-form-business-failure-controls.cjs`。所有请求本地截获，没有开发云建单、批次或报价；不代替真实按钮、弱网和视觉验收。
 
 关联复跑：`station-create-recovery.cjs` 20/20、`qa228-booking-community-change-repro.cjs` 通过。旧 `qa53-regression.cjs` 的一项断言仍要求“未知结果改备注后自动用新编号创建”，与当前已批准的先找原单规则冲突；已将该断言更新为“保留原编号、阻止自动重建并提示核对”，整组 21/21 通过。此处只改诊断脚本，没有改回收页面业务规则。
+
+## QA275 服务员审核与四页资格来源不一致（2026-11-29，待统一决策）
+
+实际 `admin.reviewProvider`、`user.login` 及 P14–P17 四页接同一组合成数据库：审核把服务员档案改为 `approved`，登录返回获批档案但账号角色仍为 `['resident']`；四页均在业务读取前以缺少 `provider` 角色拒绝并显示“登录身份/资料已变化”，读取请求 0。`我的`页却按获批档案放行，服务端服务员操作也核验获批档案。该结果揭示资格来源不一致，已在待统一决策台账推荐以获批档案为前端资格，保留服务端独立校验；尚未修改产品代码或云端数据。复跑 `node docs/verification/2026-11-18-event-management/qa275-provider-approval-workbench-repro.cjs`。真实获批服务员是否遇到此状态待真机核对，四页成功业务继续待验。

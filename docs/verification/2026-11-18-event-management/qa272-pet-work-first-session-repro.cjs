@@ -3,8 +3,8 @@
 const assert = require('node:assert/strict');
 const { runtime } = require('../2026-11-09-remediation/page-fixture.cjs');
 
-const first = { _id: 'provider-a', roles: ['provider'], communityId: 'community-a' };
-const second = { _id: 'provider-b', roles: ['provider'], communityId: 'community-a' };
+const first = { _id: 'provider-a', roles: ['resident'], communityId: 'community-a' };
+const second = { _id: 'provider-b', roles: ['resident'], communityId: 'community-a' };
 const visits = { list: [{ _id: 'visit-a', status: 'pending' }], status: 'in_service', entryMode: 'password' };
 
 async function run(phase) {
@@ -48,6 +48,7 @@ async function runRevokedAfterLoad() {
     throw Error('unexpected action: ' + action);
   });
   env.app.globalData.user = first;
+  env.app.globalData.provider = { _id: 'approved-provider-a', status: 'approved', communityId: 'community-a' };
   env.app.ensureSession = async () => env.app.globalData.user;
   env.wx.showModal = ({ success }) => success({ confirm: true });
   const page = env.instance('miniprogram/pet/work.js');
@@ -55,10 +56,10 @@ async function runRevokedAfterLoad() {
   await page.onShow();
   assert.equal(page.data.loading, false);
   assert.equal(page.data.visits.length, 1);
-  env.app.globalData.user = { ...first, roles: ['resident'] };
+  env.app.globalData.provider = { ...env.app.globalData.provider, status: 'suspended' };
   await page.missed({ currentTarget: { dataset: { id: 'visit-a' } } });
   const requests = env.requests.map(args => args[0] + '.' + args[1]);
-  const observed = { phase: 'revoked-missed', requests, loading: page.data.loading,
+  const observed = { phase: 'suspended-missed', requests, loading: page.data.loading,
     list: page.data.visits.length, desired: !requests.includes('pet.markMissed') && page.data.visits.length === 0 };
   page.onHide();
   return observed;
