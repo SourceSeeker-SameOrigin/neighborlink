@@ -1697,14 +1697,9 @@
     {
       "route": "provider/workbench/workbench",
       "scenario": "network_failure",
-      "calls": [
-        {
-          "name": "provider",
-          "action": "myStatus"
-        }
-      ],
+      "calls": [],
       "errors": {
-        "error": "合成网络失败"
+        "error": "登录身份已变化，请重新加载"
       },
       "loading": false,
       "uncaught": null,
@@ -1713,14 +1708,9 @@
     {
       "route": "provider/workbench/workbench",
       "scenario": "feature_off",
-      "calls": [
-        {
-          "name": "provider",
-          "action": "myStatus"
-        }
-      ],
+      "calls": [],
       "errors": {
-        "error": "此功能暂未开放"
+        "error": "登录身份已变化，请重新加载"
       },
       "loading": false,
       "uncaught": null,
@@ -1729,14 +1719,9 @@
     {
       "route": "provider/workbench/workbench",
       "scenario": "unbound_network_failure",
-      "calls": [
-        {
-          "name": "provider",
-          "action": "myStatus"
-        }
-      ],
+      "calls": [],
       "errors": {
-        "error": "合成网络失败"
+        "error": "登录身份已变化，请重新加载"
       },
       "loading": false,
       "uncaught": null,
@@ -1745,14 +1730,9 @@
     {
       "route": "provider/hall/hall",
       "scenario": "network_failure",
-      "calls": [
-        {
-          "name": "provider",
-          "action": "hall"
-        }
-      ],
+      "calls": [],
       "errors": {
-        "error": "合成网络失败"
+        "error": "登录身份已变化，请重新加载"
       },
       "loading": false,
       "uncaught": null,
@@ -1761,14 +1741,9 @@
     {
       "route": "provider/hall/hall",
       "scenario": "feature_off",
-      "calls": [
-        {
-          "name": "provider",
-          "action": "hall"
-        }
-      ],
+      "calls": [],
       "errors": {
-        "error": "此功能暂未开放"
+        "error": "登录身份已变化，请重新加载"
       },
       "loading": false,
       "uncaught": null,
@@ -1777,14 +1752,9 @@
     {
       "route": "provider/hall/hall",
       "scenario": "unbound_network_failure",
-      "calls": [
-        {
-          "name": "provider",
-          "action": "hall"
-        }
-      ],
+      "calls": [],
       "errors": {
-        "error": "合成网络失败"
+        "error": "登录身份已变化，请重新加载"
       },
       "loading": false,
       "uncaught": null,
@@ -1820,18 +1790,9 @@
     {
       "route": "provider/earnings/earnings",
       "scenario": "network_failure",
-      "calls": [
-        {
-          "name": "provider",
-          "action": "earnings"
-        },
-        {
-          "name": "payout",
-          "action": "list"
-        }
-      ],
+      "calls": [],
       "errors": {
-        "error": "合成网络失败"
+        "error": "登录身份已变化，请重新加载"
       },
       "loading": false,
       "uncaught": null,
@@ -1840,18 +1801,9 @@
     {
       "route": "provider/earnings/earnings",
       "scenario": "feature_off",
-      "calls": [
-        {
-          "name": "provider",
-          "action": "earnings"
-        },
-        {
-          "name": "payout",
-          "action": "list"
-        }
-      ],
+      "calls": [],
       "errors": {
-        "error": "此功能暂未开放"
+        "error": "登录身份已变化，请重新加载"
       },
       "loading": false,
       "uncaught": null,
@@ -1860,18 +1812,9 @@
     {
       "route": "provider/earnings/earnings",
       "scenario": "unbound_network_failure",
-      "calls": [
-        {
-          "name": "provider",
-          "action": "earnings"
-        },
-        {
-          "name": "payout",
-          "action": "list"
-        }
-      ],
+      "calls": [],
       "errors": {
-        "error": "合成网络失败"
+        "error": "登录身份已变化，请重新加载"
       },
       "loading": false,
       "uncaught": null,
@@ -3652,14 +3595,9 @@
     {
       "route": "merchant/workbench/workbench",
       "scenario": "network_failure",
-      "calls": [
-        {
-          "name": "merchant",
-          "action": "myApplication"
-        }
-      ],
+      "calls": [],
       "errors": {
-        "error": "合成网络失败"
+        "error": "登录资料已变化，请重新加载"
       },
       "loading": false,
       "uncaught": null,
@@ -3668,14 +3606,9 @@
     {
       "route": "merchant/workbench/workbench",
       "scenario": "feature_off",
-      "calls": [
-        {
-          "name": "merchant",
-          "action": "myApplication"
-        }
-      ],
+      "calls": [],
       "errors": {
-        "error": "此功能暂未开放"
+        "error": "登录资料已变化，请重新加载"
       },
       "loading": false,
       "uncaught": null,
@@ -3684,14 +3617,9 @@
     {
       "route": "merchant/workbench/workbench",
       "scenario": "unbound_network_failure",
-      "calls": [
-        {
-          "name": "merchant",
-          "action": "myApplication"
-        }
-      ],
+      "calls": [],
       "errors": {
-        "error": "合成网络失败"
+        "error": "登录资料已变化，请重新加载"
       },
       "loading": false,
       "uncaught": null,
@@ -3700,14 +3628,9 @@
     {
       "route": "merchant/services/services",
       "scenario": "network_failure",
-      "calls": [
-        {
-          "name": "merchant",
-          "action": "myServices"
-        }
-      ],
+      "calls": [],
       "errors": {
-        "error": "合成网络失败"
+        "error": "登录资料已变化，请重新加载"
       },
       "loading": false,
       "uncaught": null,
@@ -3716,14 +3639,9 @@
     {
       "route": "merchant/services/services",
       "scenario": "feature_off",
-      "calls": [
-        {
-          "name": "merchant",
-          "action": "myServices"
-        }
-      ],
+      "calls": [],
       "errors": {
-        "error": "此功能暂未开放"
+        "error": "登录资料已变化，请重新加载"
       },
       "loading": false,
       "uncaught": null,
@@ -3732,14 +3650,9 @@
     {
       "route": "merchant/services/services",
       "scenario": "unbound_network_failure",
-      "calls": [
-        {
-          "name": "merchant",
-          "action": "myServices"
-        }
-      ],
+      "calls": [],
       "errors": {
-        "error": "合成网络失败"
+        "error": "登录资料已变化，请重新加载"
       },
       "loading": false,
       "uncaught": null,
@@ -3748,14 +3661,9 @@
     {
       "route": "merchant/orders/orders",
       "scenario": "network_failure",
-      "calls": [
-        {
-          "name": "merchant",
-          "action": "merchantOrders"
-        }
-      ],
+      "calls": [],
       "errors": {
-        "error": "合成网络失败"
+        "error": "登录资料已变化，请重新加载"
       },
       "loading": false,
       "uncaught": null,
@@ -3764,14 +3672,9 @@
     {
       "route": "merchant/orders/orders",
       "scenario": "feature_off",
-      "calls": [
-        {
-          "name": "merchant",
-          "action": "merchantOrders"
-        }
-      ],
+      "calls": [],
       "errors": {
-        "error": "此功能暂未开放"
+        "error": "登录资料已变化，请重新加载"
       },
       "loading": false,
       "uncaught": null,
@@ -3780,14 +3683,9 @@
     {
       "route": "merchant/orders/orders",
       "scenario": "unbound_network_failure",
-      "calls": [
-        {
-          "name": "merchant",
-          "action": "merchantOrders"
-        }
-      ],
+      "calls": [],
       "errors": {
-        "error": "合成网络失败"
+        "error": "登录资料已变化，请重新加载"
       },
       "loading": false,
       "uncaught": null,
