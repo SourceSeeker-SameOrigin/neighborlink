@@ -53,7 +53,12 @@ async function run() {
   for (const kind of ['hide', 'unload', 'user']) await check('late-read-' + kind, async e => {
     const s = await setup(); s.state.deferRead = true; const job = s.page.load(true); await tick(); await boundary(s, kind);
     const before = s.writes.length; s.reads[0].resolve({ list: rows('old'), hasMore: false }); await job;
-    e.uiWrites = s.writes.length - before; assert.equal(e.uiWrites, 0);
+    e.uiWrites = s.writes.length - before;
+    if (kind === 'user') {
+      assert.equal(s.page.data.list.length, 0);
+      assert.equal(s.page.data.loading, false);
+      assert.match(s.page.data.error, /登录身份已变化/);
+    } else assert.equal(e.uiWrites, 0);
   });
   await check('return-refreshes-while-old-read-pending', async e => { const s = await setup(); s.state.deferRead = true;
     const old = s.page.load(true); await tick(); s.page.onHide(); s.page.onShow(); await tick();

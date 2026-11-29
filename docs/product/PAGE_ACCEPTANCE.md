@@ -121,7 +121,7 @@
 |P47|卖家收入<br>idle/income/income|真实微信用户，业务页需对应绑定/参与关系|idle / idleEscrow|QA19真实关闭错误仅重试，不显示默认零收入或结算操作|未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF|待确认|
 |P48|社区活动<br>events/list/list|真实微信用户，业务页需对应绑定/参与关系|events|活动列表功能关闭提示已看|未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF|待确认|
 |P49|活动详情<br>events/detail/detail|真实微信用户，业务页需对应绑定/参与关系|events|QA25缺编号提示实景；真实跨区ID直达回首页，非正常详情页通过；实点返回events/list/list：该功能暂未开放|跨区detail服务端E_FORBIDDEN、signup拒绝；真实同区详情和报名成功仍待身份|待确认|
-|P50|活动管理<br>events/manage/manage|管理员／物业／商家|events|QA26选择/表单/取消卡片已核对；QA29取消卡片隐藏签到；390宽度|示例活动创建/发布/零报名取消通过；event旧批回读及只读复验通过；QA29本地40项、新包76文件云回读及取消态签到拒绝通过；任务queued未执行|待确认|
+|P50|活动管理<br>events/manage/manage|管理员／物业／商家|events|QA26选择/表单/取消卡片已核对；QA29取消卡片隐藏签到；390宽度|示例活动创建/发布/零报名取消通过；event旧批回读及只读复验通过；QA29本地40项、新包76文件云回读及取消态签到拒绝通过；任务queued未执行。QA271 首次会话及撤权时序 4 项待统一决策；真实双账号和完整业务仍待验|待确认|
 |P51|上门喂宠<br>pet/order|真实微信用户，业务页需对应绑定/参与关系|pet|喂宠上下屏数量行、任务换行；QA24实际价格栏¥--、确认禁用及底部不遮挡已看|未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF|待确认|
 |P52|喂宠上门清单<br>pet/work|该订单已接单服务员|pet|QA25缺编号提示/按钮实景通过；实点返回provider/workbench/workbench：重新从首页进入后提示正常，返回显示尚未提交服务员申请；此前偶发空白；用户iPhone 16 Pro Max首次缺编号提示、返回未申请工作台及再次扫码正常；QA30根因未定|未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF|待确认|
 |P53|喂宠服务记录<br>pet/reports|真实微信用户，业务页需对应绑定/参与关系|pet|QA25缺编号提示/按钮实景通过；按钮实际返回我的订单|未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF|待确认|

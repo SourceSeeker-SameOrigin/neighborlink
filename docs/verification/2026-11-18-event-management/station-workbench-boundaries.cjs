@@ -64,7 +64,11 @@ async function run() {
     if (boundary === 'return') { s.page.onShow(); await tick(); s.pending[1].resolve(response('B')); await tick(); }
     const before = s.writes.length; s.pending[0].resolve(response('A')); await job;
     e.writesAfterBoundary = s.writes.length - before; e.rows = Array.from(s.page.data.batches, x => x._id);
-    assert.equal(e.writesAfterBoundary, 0);
+    if (boundary === 'user') {
+      assert.deepEqual(e.rows, []);
+      assert.equal(s.page.data.loading, false);
+      assert.match(s.page.data.error, /登录身份已变化/);
+    } else assert.equal(e.writesAfterBoundary, 0);
   });
   await check('next-page-network-error-retains-rows', async e => {
     const s = setup(); await ready(s); const job = s.page.load(); await tick();

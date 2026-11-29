@@ -1413,4 +1413,10 @@ P62实际页面onLoad在北京时间刚跨月的两个固定时刻运行：北�
 
 同轮复跑 `verification/2026-11-09-all-pages/scan.cjs`：69 页、207 个异常加载场景，静态引用缺失 0、未捕获异常 0、未处理拒绝 0。结果更新于 `verification/2026-11-09-all-pages/scan.json`。该扫描只覆盖隔离 VM 的静态引用和失败路径，不检验真实成功流程、云端或视觉；69 页用户签收栏仍全部为“待确认”。
 
-关联旧诊断脚本对照中，`merchant-workbench-boundaries.cjs`、`merchant-service-boundaries.cjs`、`merchant-order-boundaries.cjs`、`provider-income-poster-boundaries.cjs`、`station-workbench-boundaries.cjs`、`station-worker-boundaries.cjs`、`station-batch-boundaries.cjs` 尚不能用作本轮通过证据：其夹具使用无商家／服务员角色的住户身份，或断言换人后界面一次也不能写入；新要求会清旧资料并写入明确错误与重试。相关新边界由 QA235–QA269 的正向脚本验证，旧脚本需逐项更新夹具及断言后再纳入统一门禁。其余本轮抽查的旧诊断脚本通过。不能据这 7 个旧脚本的失败直接推定真实业务回归，也不能忽略其尚未完成的迁移。
+关联旧诊断脚本初跑有 7 组失败：商家工作台、商家服务、商家订单、服务员收入、驿站工作台、驿站配送大厅与批次详情。逐项检查后，差异来自旧夹具缺少当前必需角色，或仍断言换人后“界面一次也不能写入”；当前规则要求清旧资料并显示明确错误与重试。对应夹具及断言已更新，七组重新运行均以退出码 0 通过；未改动生产逻辑。更新后的旧脚本仍是合成接口边界证据，不能替代真实身份、云端和真机验收。
+
+## QA270、QA271 后续隔离联调（2026-11-29）
+
+QA270 从 `app.json` 枚举 69 页，对实际调用会话的 55 页分别注入首次登录失败和离页后迟到登录失败：55/55 均结束加载并给出错误或导航，迟到失败不写已隐藏页面，后续业务接口 0 次。复跑 `verification/2026-11-18-event-management/qa270-all-page-session-boundaries.cjs`。该脚本不覆盖成功登录、原生控件或视觉。
+
+QA271 使用活动管理 P50 实际页面与两名合成管理员测 5 项：正常读取 1 项通过；首次会话、目录和活动列表迟到时换人，3 项持续加载且无错误；目录读取期间撤销管理员角色，旧结果仍继续请求活动列表并显示可操作状态，1 项未通过。接口均被本地拦截，真实云端影响未知。推荐修复见 `verification/2026-11-18-event-management/pending-decisions-after-qa269-20261129.md`；按用户要求留待统一决策，本轮未改 P50 生产代码。复跑 `verification/2026-11-18-event-management/qa271-event-manage-session-repro.cjs` 的退出码 0 只代表缺口稳定复现。

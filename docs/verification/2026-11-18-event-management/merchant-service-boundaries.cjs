@@ -38,7 +38,12 @@ async function check(name, fn) {
   for (const state of ['hidden', 'unloaded', 'user']) await check('late-read-' + state, async record => {
     const f = setup(), wait = deferred(); f.use(() => wait.promise); const op = f.page.load(); change(f, state);
     let updates = 0; const set = f.page.setData; f.page.setData = function(p) { updates++; set.call(this, p); };
-    wait.resolve({ list: [service('old')] }); await op; record({ updates, rows: f.page.data.list.length }); assert.equal(updates, 0);
+    wait.resolve({ list: [service('old')] }); await op;
+    record({ updates, rows: f.page.data.list.length, error: f.page.data.error });
+    if (state === 'user') {
+      assert.equal(f.page.data.list.length, 0);
+      assert.match(f.page.data.error, /登录资料已变化/);
+    } else assert.equal(updates, 0);
   });
   await check('return-refresh-not-blocked-by-old-read', async record => {
     const f = setup(), wait = deferred(); let calls = 0;
@@ -174,6 +179,7 @@ async function check(name, fn) {
   });
   await check('page-reaches-101st-service', async record => {
     const db = database(), env = runtime(async (n,a,d) => { const r = await db.call(n,a,d); if (!r.ok) throw Error(r.message); return r.data; });
+    env.app.globalData.user = { _id: 'user-a', roles: ['merchant'], merchantId: 'merchant-a', communityId: 'c' };
     const page = env.instance('miniprogram/merchant/services/services.js'); await page.onShow();
     const template = fs.readFileSync('miniprogram/merchant/services/services.wxml', 'utf8');
     const handler = /bindtap="([^"]+)"[^>]*>\s*加载更多/.exec(template)?.[1];
