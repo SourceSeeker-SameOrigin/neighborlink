@@ -52,3 +52,5 @@ QA291 复跑：`node docs/verification/2026-11-18-event-management/qa291-door-de
 QA294 复跑：`node docs/verification/2026-11-18-event-management/qa294-order-report-subscription-prompt-repro.cjs`。探访、巡检各 1 项正常对照通过，隐藏、换人、刷新及已弹窗后离页各 1 项共 8 项过期流程仍保留合成系统授权并增加提醒次数；订阅写入均为 0。此脚本不代表真实手机已经显示弹窗或完成订阅。
 
 QA295 复跑：`node docs/verification/2026-11-18-event-management/qa295-subscription-template-counter-repro.cjs`。实际 P08 接受合成报告模板后，P14 将其计作新任务提醒；新任务模板接受及消耗后仍有报告模板残数，换合成账号仍可见该数。未调用真实微信订阅或发送通知。
+
+QA296 防重对照：`node docs/verification/2026-11-18-event-management/qa296-membership-skip-lost-response-control.cjs`。实际 P09 与 `membership.skipToday` 接隔离数据库：首次响应丢失但已记 1 个跳过日期，本人再次确认后仍只记 1 个日期，页面错误清空并恢复就绪。此项未新增待决边界；合成账号、月卡及日期不能替代真实月卡任务验收。
