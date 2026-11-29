@@ -127,8 +127,8 @@
 |P53|喂宠服务记录<br>pet/reports|真实微信用户，业务页需对应绑定/参与关系|pet|QA25缺编号提示/按钮实景通过；按钮实际返回我的订单|未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF|待确认|
 |P54|商家入驻<br>merchant/apply/apply|申请页为住户；工作页需已审商家|merchants|商家申请上下屏，失败重试/上传与提交禁用已看|未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF|待确认|
 |P55|商家工作台<br>merchant/workbench/workbench|申请页为住户；工作页需已审商家|merchants|QA17读取失败仅显示错误重试，不显示未申请状态|未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF|待确认|
-|P56|服务管理<br>merchant/services/services|申请页为住户；工作页需已审商家|merchants|本人无商家资格，直达回首页；QA20读取门槛隔离通过|未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF|待确认|
-|P57|商家预约订单<br>merchant/orders/orders|申请页为住户；工作页需已审商家|merchants|本人无商家资格，直达回首页；真实订单未测|未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF|待确认|
+|P56|服务管理<br>merchant/services/services|申请页为住户；工作页需已审商家|merchants|本人无商家资格，直达回首页；QA20读取门槛隔离通过|QA280 合成第 21 项服务的续页失败后重试却重读首页，待统一决策；真实服务管理完整闭环待验|待确认|
+|P57|商家预约订单<br>merchant/orders/orders|申请页为住户；工作页需已审商家|merchants|本人无商家资格，直达回首页；真实订单未测|QA280 合成第 21 笔订单的续页失败后重试却重读首页，待统一决策；真实预约订单完整闭环待验|待确认|
 |P58|社区商家<br>shops/list/list|真实微信用户，业务页需对应绑定/参与关系|merchants|商家列表关闭错误及资质提示已看|未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF|待确认|
 |P59|商家详情<br>shops/detail/detail|真实微信用户，业务页需对应绑定/参与关系|merchants|QA25缺编号提示/按钮实景通过；实点返回shops/list/list：该功能暂未开放|未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF|待确认|
 |P60|提交预约<br>shops/booking/booking|真实微信用户，业务页需对应绑定/参与关系|merchants|QA23真实绑定地址无undefined；QA25缺编号隐藏预约表单/提交，实际返回商家列表；QA228 同人换小区后旧提交、原单入口、迟到结果和本机凭据隔离回归通过|QA274 合成创建拒绝后单次提交、保留找回态通过；旧格式凭据真实迁移、真实商家预约及真机完整业务闭环待验|待确认|
