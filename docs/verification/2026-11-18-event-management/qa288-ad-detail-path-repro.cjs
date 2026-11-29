@@ -37,7 +37,29 @@ async function check(item) {
     observedDestination: '缺少记录编号', businessDetailReads: 0 };
 }
 
-Promise.all(cases.map(check)).then(results => {
+async function typedControl(item, type) {
+  const env = runtime(async (name, action) => {
+    if (name === 'catalog' && action === 'getCommunity') return {
+      _id: 'synthetic-community', enabledFeatures: { ads: true, merchants: true, events: true } };
+    if (name === 'content' && action === 'homeContent') return { notice: null,
+      ads: [{ _id: 'synthetic-ad', target: { type, id: 'synthetic-target' } }] };
+    if (name === 'content' && action === 'adEvent') return {};
+    throw Error('unexpected request ' + name + '.' + action);
+  });
+  env.app.globalData.user = { _id: 'synthetic-resident', communityId: 'synthetic-community',
+    buildingId: 'synthetic-building', roles: ['resident'] };
+  const home = env.instance('miniprogram/pages/index/index.js');
+  await home.onShow();
+  home.openAd({ type: 'tap', currentTarget: { dataset: { id: 'synthetic-ad' } } });
+  assert.deepEqual(env.navigation, [['navigateTo', item.path + '?' + item.key + '=synthetic-target']]);
+  const detail = env.instance(item.route);
+  detail.onLoad({ [item.key]: 'synthetic-target' });
+  assert.equal(detail.data.missingRecord, false);
+  return { type, path: item.path, requiredParameter: item.key, missingRecord: false };
+}
+
+Promise.all([...cases.map(check), typedControl(cases[0], 'merchant'), typedControl(cases[1], 'event')]).then(all => {
+  const results = all.slice(0, cases.length), typedControls = all.slice(cases.length);
   console.log(JSON.stringify({ scope: 'actual page code and backend allowlist; synthetic ad',
-    results, realAds: 0, realCloudWrites: 0 }, null, 2));
+    results, typedControls, realAds: 0, realCloudWrites: 0 }, null, 2));
 }).catch(error => { console.error(error.stack); process.exitCode = 1; });

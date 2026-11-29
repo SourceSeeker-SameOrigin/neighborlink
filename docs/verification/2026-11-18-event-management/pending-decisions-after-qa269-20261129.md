@@ -38,4 +38,4 @@ QA283 全页分诊：`node docs/verification/2026-11-18-event-management/qa283-a
 
 QA284 全页分诊及 QA285 复跑：`node docs/verification/2026-11-18-event-management/qa284-all-page-visible-identity-change-scan.cjs`。64 页各测旧成功、普通拒绝和 `E_FORBIDDEN`，共 192 组换人对照，均未追加后续请求或把页面标记为就绪。旧成功无页面标记回填；普通拒绝与权限拒绝均有同一组 16 页把 A 错误原文写入 B 页面，详见 QA285；权限拒绝没有将 B 强行导航回首页。通用合成结果不能覆盖每页全部业务字段、真机权限或真实错误来源。
 
-QA288 复跑：`node docs/verification/2026-11-18-event-management/qa288-ad-detail-path-repro.cjs`。P29 两个无编号详情选项均能通过现有服务端允许路径；P01 实际点击后两种详情都进入“缺少编号”，且没有详情业务读取。使用合成广告，不证明开发云已有此类广告或真实用户点击。
+QA288 复跑：`node docs/verification/2026-11-18-event-management/qa288-ad-detail-path-repro.cjs`。P29 两个无编号详情选项均能通过现有服务端允许路径；P01 实际点击后两种详情都进入“缺少编号”，且没有详情业务读取。另用同一首页代码验证带编号的“商家”“活动”目标均正确传入详情页，排除详情路由自身不可用。使用合成广告，不证明开发云已有此类广告或真实用户点击。
