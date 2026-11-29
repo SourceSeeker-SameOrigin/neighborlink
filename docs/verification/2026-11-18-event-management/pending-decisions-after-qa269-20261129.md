@@ -57,3 +57,5 @@ QA295 复跑：`node docs/verification/2026-11-18-event-management/qa295-subscri
 QA296 防重对照：`node docs/verification/2026-11-18-event-management/qa296-membership-skip-lost-response-control.cjs`。实际 P09 与 `membership.skipToday` 接隔离数据库：首次响应丢失但已记 1 个跳过日期，本人再次确认后仍只记 1 个日期，页面错误清空并恢复就绪。此项未新增待决边界；合成账号、月卡及日期不能替代真实月卡任务验收。
 
 QA297 复跑：`node docs/verification/2026-11-18-event-management/qa297-membership-entry-picker-state-repro.cjs`。P09 实际页面状态与 WXML 绑定对照 5 组，4 组非默认入户方式的文字／状态与固定索引 0 不同；两种新选项的合成购买参数正确，未运行原生滚轮或创建真实月卡。
+
+QA298 地址切换对照：`node docs/verification/2026-11-18-event-management/qa298-membership-address-switch-control.cjs`。P09 连续选合成地址 B、C 后，B 的旧成功和旧失败分别迟到，页面均保留 C 的地址、计划和就绪状态，错误为空。2 项通过，未新增待决边界；不代表真实多地址月卡或原生选择器已验收。
