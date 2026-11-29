@@ -35,4 +35,4 @@ QA282 复跑：`node docs/verification/2026-11-18-event-management/qa282-form-re
 
 QA283 全页分诊：`node docs/verification/2026-11-18-event-management/qa283-all-page-return-during-inflight-scan.cjs`。69 页中 64 页有可比较的在途业务读取和返回入口，61 页返回后发起新读取；未发新读取的恰为 QA282 已记录的 P13、P40、P43。此脚本仅比较返回后的请求数量，不替代各页业务结果或界面验收。已批准的 QA45 同页重试回归另外复跑 15/15，不能将它计作 QA282 已修复。
 
-QA284 全页分诊及 QA285 复跑：`node docs/verification/2026-11-18-event-management/qa284-all-page-visible-identity-change-scan.cjs`。64 页各测旧成功与旧拒绝，共 128 组换人对照，均未追加后续请求或把页面标记为就绪。旧成功无页面标记回填；旧拒绝中 16 页会将 A 错误原文写入 B 页面，详见 QA285。通用合成结果不能覆盖每页全部业务字段、真机权限或真实错误来源。
+QA284 全页分诊及 QA285 复跑：`node docs/verification/2026-11-18-event-management/qa284-all-page-visible-identity-change-scan.cjs`。64 页各测旧成功、普通拒绝和 `E_FORBIDDEN`，共 192 组换人对照，均未追加后续请求或把页面标记为就绪。旧成功无页面标记回填；普通拒绝与权限拒绝均有同一组 16 页把 A 错误原文写入 B 页面，详见 QA285；权限拒绝没有将 B 强行导航回首页。通用合成结果不能覆盖每页全部业务字段、真机权限或真实错误来源。
