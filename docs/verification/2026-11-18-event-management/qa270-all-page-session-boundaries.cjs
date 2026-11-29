@@ -65,33 +65,58 @@ async function lateFailureAfterHide(route, options = {}) {
   return true;
 }
 
+async function lateSuccessAfterHide(route, options = {}) {
+  let resolveSession;
+  const pending = new Promise(resolve => { resolveSession = resolve; });
+  const test = setup(route, () => pending);
+  const settled = start(test.page, options);
+  await flush();
+  if (!test.sessions()) { await settled; return false; }
+  if (test.page.onHide) test.page.onHide();
+  const before = test.writes();
+  const user = { _id: 'synthetic-user', roles: ['resident'], communityId: 'synthetic-community' };
+  test.env.app.globalData.user = user;
+  resolveSession(user);
+  const outcomes = await settled;
+  await flush();
+  assert(outcomes.every(result => result.status === 'fulfilled'), `${route}: uncaught late success`);
+  assert.equal(test.writes(), before, `${route}: late successful session changed hidden page`);
+  assert.equal(test.env.requests.length, 0, `${route}: cloud call after hidden late success`);
+  return true;
+}
+
 (async () => {
-  let sessionPages = 0, hiddenPages = 0;
+  let sessionPages = 0, hiddenPages = 0, hiddenSuccessPages = 0;
   const skippedRoutes = [];
   for (const route of routes) {
     if (await immediateFailure(route)) sessionPages++;
     else skippedRoutes.push(route);
     if (await lateFailureAfterHide(route)) hiddenPages++;
+    if (await lateSuccessAfterHide(route)) hiddenSuccessPages++;
   }
   assert.equal(routes.length, 69);
   assert.equal(sessionPages, 55);
   assert.equal(hiddenPages, 55);
+  assert.equal(hiddenSuccessPages, 55);
   assert.equal(skippedRoutes.length, 14);
   const detailRoutes = skippedRoutes.filter(route => !route.startsWith('pages/legal/'));
-  let detailSessionPages = 0, detailHiddenPages = 0;
+  let detailSessionPages = 0, detailHiddenPages = 0, detailHiddenSuccessPages = 0;
   const detailSkippedRoutes = [];
   const detailOptions = { id: 'synthetic-id', merchantId: 'synthetic-merchant', serviceId: 'synthetic-service' };
   for (const route of detailRoutes) {
     if (await immediateFailure(route, detailOptions)) detailSessionPages++;
     else detailSkippedRoutes.push(route);
     if (await lateFailureAfterHide(route, detailOptions)) detailHiddenPages++;
+    if (await lateSuccessAfterHide(route, detailOptions)) detailHiddenSuccessPages++;
   }
   assert.equal(detailRoutes.length, 12);
   assert.equal(detailSessionPages, 12);
   assert.equal(detailHiddenPages, 12);
+  assert.equal(detailHiddenSuccessPages, 12);
   assert.deepEqual(detailSkippedRoutes, []);
-  console.log(JSON.stringify({ pages: routes.length, sessionPages, hiddenPages,
-    detailSessionPages, detailHiddenPages, publicLegalRoutes: skippedRoutes.length - detailRoutes.length,
+  console.log(JSON.stringify({ pages: routes.length, sessionPages, hiddenPages, hiddenSuccessPages,
+    detailSessionPages, detailHiddenPages, detailHiddenSuccessPages,
+    publicLegalRoutes: skippedRoutes.length - detailRoutes.length,
     failedBoundaries: 0, cloudCalls: 0,
-    scope: 'isolated login rejection and hidden late response; no successful login or visual acceptance' }, null, 2));
+    scope: 'isolated login rejection and hidden late failure or success; no visible success or visual acceptance' }, null, 2));
 })().catch(error => { console.error(error.stack); process.exitCode = 1; });
