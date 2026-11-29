@@ -33,7 +33,8 @@ Page({
       if (!options.isActive()) return;
       this._listOwnerId = user._id;
       this._listCommunityId = user.communityId;
-      return { pending: Object.values(pendingClaims('couponClaim:' + user._id)), list: list.map(item => ({
+      return { pending: Object.values(pendingClaims('couponClaim:' + user._id))
+        .filter(item => !item.communityId || item.communityId === user.communityId), list: list.map(item => ({
         ...item, discountText: discountText(item),
         thresholdText: item.threshold ? '满 ' + yuan(item.threshold) + ' 元可用' : '无门槛'
       })) };
@@ -55,12 +56,18 @@ Page({
     this.setData({ busy: true, error: '' });
     try {
       pending = pendingClaims(key);
-      if (!this.data.list.some(item => item._id === templateId) && !pending[templateId]) return;
+      const listed = this.data.list.some(item => item._id === templateId);
+      if (!listed && !pending[templateId]) return;
       receipt = pending[templateId];
+      if (receipt?.communityId && receipt.communityId !== user.communityId) return;
+      if (receipt && !receipt.communityId && !listed) {
+        this.setData({ error: '请返回原小区核对上次领取结果' });
+        return;
+      }
       if (!receipt) {
         const template = this.data.list.find(item => item._id === templateId);
         receipt = { id: Date.now().toString(36) + '_' + Math.random().toString(36).slice(2),
-          templateId, name: template?.name || '优惠券' };
+          templateId, name: template?.name || '优惠券', communityId: user.communityId };
         wx.setStorageSync(key, { ...pending, [templateId]: receipt });
         pending[templateId] = receipt;
       }
@@ -74,7 +81,8 @@ Page({
         await this.load();
       }
     } catch (error) {
-      if (receipt && ['E_INVALID_PARAM', 'E_FORBIDDEN', 'E_FEATURE_OFF'].includes(error.code)) {
+      if (receipt && (['E_FORBIDDEN', 'E_FEATURE_OFF'].includes(error.code) ||
+          (error.code === 'E_INVALID_PARAM' && receipt.communityId))) {
         finishClaim(key, templateId, receipt.id);
         delete pending[templateId];
       }

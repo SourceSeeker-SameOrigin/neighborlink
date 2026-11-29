@@ -33,7 +33,9 @@ Page({
   },
   active(context) {
     return Boolean(context && this.visible && !this.closed && context.generation === this.generation &&
-      getApp().globalData.user?._id === context.userId && this.conversationId === context.conversationId);
+      getApp().globalData.user?._id === context.userId &&
+      getApp().globalData.user?.communityId === context.communityId &&
+      this.conversationId === context.conversationId);
   },
   current(context = this.context) {
     return Boolean(context && this.context === context && this.active(context) && this.data.ready && !this.data.loading);
@@ -52,7 +54,8 @@ Page({
     let context;
     try {
       const user = await getApp().ensureSession();
-      context = { generation, userId: user?._id, conversationId: this.conversationId };
+      context = { generation, userId: user?._id, communityId: user?.communityId,
+        conversationId: this.conversationId };
       if (!context.userId || !this.active(context)) { if (this.visible && generation === this.generation) this.invalidate(); return; }
       if (!this.conversationId && this.orderId) {
         const opened = await api.call('chat', 'open', { orderId: this.orderId },
@@ -178,7 +181,8 @@ Page({
       if (!this.current(context)) this.invalidate();
       return;
     }
-    const request = this.photo = { userId: context.userId, conversationId: context.conversationId, stage: 'choosing' };
+    const request = this.photo = { userId: context.userId, communityId: context.communityId,
+      conversationId: context.conversationId, stage: 'choosing' };
     this.setData({ sending: true, error: '' });
     try {
       const files = await uploadPhotos('chat/' + request.conversationId, 1,
@@ -192,7 +196,8 @@ Page({
     if (!request || request.stage !== 'result' || !request.result || !this.visible || this.closed || this.data.loading) return;
     const context = this.context;
     this.photo = null;
-    if (!this.current(context) || context.userId !== request.userId || context.conversationId !== request.conversationId) {
+    if (!this.current(context) || context.userId !== request.userId ||
+        context.communityId !== request.communityId || context.conversationId !== request.conversationId) {
       if (!this.current(context)) this.invalidate();
       else this.setData({ sending: false });
       return;

@@ -32,12 +32,10 @@ Page({
     if (!this.visible) return;
     if (!reset && (this.data.loading || this.data.exporting || !this.data.hasMore)) return;
     if (!reset && !this.current(this.context)) return this.load(true);
-    const hadVerifiedContext = !!this.context;
     this.invalidate();
     if (reset) this.offset = 0;
     const read = this.read, app = getApp();
     let owner = identity(app.globalData.user);
-    const hadKnownOwner = !!owner;
     const live = () => this.visible && this.read === read;
     const current = () => live() && (!owner || owner === identity(app.globalData.user));
     const offset = reset ? 0 : this.offset;
@@ -67,7 +65,6 @@ Page({
     } catch (error) {
       if (!live()) return;
       const identityChanged = owner && identity(app.globalData.user) !== owner;
-      if ((hadVerifiedContext || hadKnownOwner) && identityChanged) return;
       const retain = !reset && !identityChanged && !['E_FORBIDDEN', 'E_FEATURE_OFF', 'E_UNBOUND', 'E_BLOCKED'].includes(error.code);
       this.context = retain ? { owner, read } : null;
       if (!retain) this.offset = 0;
@@ -75,8 +72,7 @@ Page({
         error: identityChanged ? '登录身份已变化，请重新加载' : error.message || '批次加载失败',
         ...(!retain ? { batches: [], hasMore: false } : {}) });
     } finally {
-      if (live() && !((hadVerifiedContext || hadKnownOwner) && owner && identity(app.globalData.user) !== owner))
-        this.setData({ loading: false });
+      if (live()) this.setData({ loading: false });
     }
   },
   monthChange(event) {

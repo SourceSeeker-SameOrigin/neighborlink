@@ -15,13 +15,33 @@ Page({
     this._hidden = true;
     this.sequence = (this.sequence || 0) + 1;
     this._ownerId = null;
+    this._ownerCommunityId = null;
+    this._ownerRole = null;
     this.setData({ loading: false, busy: false, order: null, details: [], providers: [], refunds: [],
       readOnly: true, canCancel: false, error: '' });
+  },
+  scopeMatches(user) {
+    const current = getApp().globalData.user;
+    const role = user?.roles?.includes('admin') ? 'admin' : user?.roles?.includes('property') ? 'property' : '';
+    return Boolean(user?._id && role && current?._id === user._id &&
+      current.communityId === user.communityId && current.roles?.includes(role) &&
+      (role !== 'property' || !current.roles?.includes('admin')));
+  },
+  invalidateIdentity() {
+    if (this._hidden || this._closed) return;
+    this.sequence = (this.sequence || 0) + 1;
+    this._ownerId = null;
+    this._ownerCommunityId = null;
+    this._ownerRole = null;
+    this.setData({ loading: false, busy: false, order: null, details: [], providers: [], refunds: [],
+      readOnly: true, canCancel: false, error: '登录身份已变化，请重新加载' });
   },
   currentOrder(sequence = this.sequence, adminRequired = false) {
     const user = getApp().globalData.user;
     return !this._closed && !this._hidden && sequence === this.sequence &&
       this._ownerId && user?._id === this._ownerId &&
+      user?.communityId === this._ownerCommunityId && user.roles?.includes(this._ownerRole) &&
+      (this._ownerRole !== 'property' || !user.roles?.includes('admin')) &&
       (user.roles?.includes('admin') || user.roles?.includes('property')) &&
       (!adminRequired || user.roles.includes('admin')) &&
       this.data.order?._id === this.orderId && (!adminRequired || !this.data.readOnly);
@@ -31,20 +51,22 @@ Page({
     const sequence = this.sequence = (this.sequence || 0) + 1;
     const current = () => !this._hidden && !this._closed && sequence === this.sequence;
     this._ownerId = null;
+    this._ownerCommunityId = null;
+    this._ownerRole = null;
     this.setData({ loading: true, busy: false, error: '', order: null, details: [], providers: [], refunds: [],
       readOnly: true, canCancel: false });
-    let userId;
+    let userId, user;
     try {
-      const user = await getApp().ensureSession();
+      user = await getApp().ensureSession();
       if (!current()) return;
       userId = user._id;
-      if (getApp().globalData.user?._id !== userId ||
-          (!user.roles?.includes('admin') && !user.roles?.includes('property'))) throw new Error('无权查看订单详情');
+      if (!this.scopeMatches(user)) { this.invalidateIdentity(); return; }
       const readOnly = !user.roles.includes('admin');
       const order = await api.call('order', 'detail', { orderId: this.orderId },
         { loading: false, silent: true, redirectOnForbidden: false,
-          isActive: () => current() && getApp().globalData.user?._id === userId });
-      if (!current() || getApp().globalData.user?._id !== userId) return;
+          isActive: () => current() && this.scopeMatches(user) });
+      if (!current()) return;
+      if (!this.scopeMatches(user)) { this.invalidateIdentity(); return; }
       const details = Object.entries(order.detail || {}).map(([key, value]) => ({ key,
         label: ({ stationCode: '驿站', pickupCodes: '取件码', largeCount: '大件数', placement: '交付方式', bags: '袋数', sorted: '已分类', shop: '店名', items: '代买清单', goodsCap: '商品预付（分）', category: '类别', desc: '描述', blocks: '时长块数', billingMode: '计价方式', includedMinutes: '包含时长（分钟）', overtimePolicy: '超时规则' })[key] || key,
         value: Array.isArray(value) ? value.join('、') : typeof value === 'boolean' ? (value ? '是' : '否') : ({per_visit:'按次计价',per15min:'每15分钟计价',new_order:'不自动扣费，另行确认新订单',door:'放门口',hand:'当面交'})[value] || String(value) }));
@@ -52,6 +74,8 @@ Page({
       // A paid history entry confirms a payment transition, never a real cash charge.
       const paymentRecorded = (order.timeline || []).some(item => item.status === 'paid');
       this._ownerId = userId;
+      this._ownerCommunityId = user.communityId;
+      this._ownerRole = readOnly ? 'property' : 'admin';
       this.setData({ order, readOnly, details, slotText: slotText(order.slot),
         amount: order.status === 'pending_quote' ? '待商家报价' : yuan(order.pricing.payAmount + order.pricing.goodsCap),
         paymentRecordText: paymentRecorded ? '已记录支付成功（不代表真实扣款）' : '未见支付成功记录',
@@ -63,20 +87,19 @@ Page({
         do {
           page = await api.call('admin', 'listProviders', { status: 'approved', communityId: order.communityId, offset: providers.length },
             { loading: false, silent: true, redirectOnForbidden: false,
-              isActive: () => current() && getApp().globalData.user?._id === userId });
+              isActive: () => current() && this.scopeMatches(user) });
           if (!current()) return;
-          if (getApp().globalData.user?._id !== userId) {
-            this._ownerId = null;
-            this.setData({ order: null, details: [], providers: [], refunds: [], readOnly: true, canCancel: false });
-            return;
-          }
+          if (!this.scopeMatches(user)) { this.invalidateIdentity(); return; }
           providers.push(...page.list);
         } while (page.hasMore);
-        if (current() && getApp().globalData.user?._id === userId) this.setData({ providers, providerIndex: 0 });
+        if (current() && this.scopeMatches(user)) this.setData({ providers, providerIndex: 0 });
       }
     } catch (error) {
-      if (current()) this.setData({ order: null, details: [], providers: [], refunds: [],
-        readOnly: true, canCancel: false, error: error.message || '订单加载失败' });
+      if (current()) {
+        if (user && !this.scopeMatches(user)) this.invalidateIdentity();
+        else this.setData({ order: null, details: [], providers: [], refunds: [],
+          readOnly: true, canCancel: false, error: error.message || '订单加载失败' });
+      }
     } finally { if (current()) this.setData({ loading: false }); }
   },
   provider(event) { if (this.currentOrder(this.sequence, true)) this.setData({ providerIndex: Number(event.detail.value) }); },

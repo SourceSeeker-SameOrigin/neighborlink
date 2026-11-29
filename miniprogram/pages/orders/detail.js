@@ -30,6 +30,14 @@ Page({
     this.setData({ ...cleared, loading: false, error: '', ratingText: '', complaintText: '', ratingScore: '5', complaintIndex: 0 });
   },
   active(sequence) { return !this.hidden && !this.closed && this.sequence === sequence; },
+  changedRead(sequence, userId, communityId) {
+    if (!this.active(sequence)) return true;
+    const user = getApp().globalData.user;
+    if (user?._id === userId && user?.communityId === communityId) return false;
+    this.clearDetail();
+    this.setData({ error: '登录资料已变化，请重新加载' });
+    return true;
+  },
   currentOwner(sequence = this.sequence) {
     const user = getApp().globalData.user;
     return this.active(sequence) && this.ownerId && user?._id === this.ownerId &&
@@ -55,19 +63,19 @@ Page({
       if (!current()) return;
       userId = user._id;
       communityId = user.communityId;
-      if (!scoped()) return;
+      if (this.changedRead(sequence, userId, communityId)) return;
       const order = await api.call('order', 'detail', { orderId: this.orderId }, options);
       if (!current()) return;
-      if (!scoped()) { this.clearDetail(); return; }
+      if (this.changedRead(sequence, userId, communityId)) return;
       let unread = 0;
       if (order.canChat) {
         try {
           const chat = await api.call('chat', 'open', { orderId: this.orderId }, options);
           if (!current()) return;
-          if (!scoped()) { this.clearDetail(); return; }
+          if (this.changedRead(sequence, userId, communityId)) return;
           this.chatConversationId = chat.conversationId;
           unread = chat.unread;
-        } catch (_) { if (!scoped()) { if (current()) this.clearDetail(); return; } }
+        } catch (_) { if (this.changedRead(sequence, userId, communityId)) return; }
       }
       const labels = { stationCode: '驿站', pickupCodes: '取件码', largeCount: '大件数', placement: '交付方式', bags: '袋数',
         sorted: '已分类', shop: '店名', canteenName: '合作食堂', items: '清单', goodsCap: '预付金额', category: '类别', desc: '描述', blocks: '时长块数', billingMode: '计价方式', includedMinutes: '包含时长（分钟）', overtimePolicy: '超时规则', merchantName: '商家', unit: '单位', priceType: '计价方式',
@@ -90,7 +98,7 @@ Page({
       const vacantPhotoGroups = Object.entries(order.vacantReport && order.vacantReport.photoByItem || {}).map(([key, photos]) => ({ label: vacantLabels[key] || key, photos }));
       const visitLabels = { mental: '精神状态', diet: '饮食情况', utilities: '水电燃气', doors: '门窗安全', medical: '是否需要就医' };
       const visitReportRows = Object.entries(order.visitReport && order.visitReport.checks || {}).map(([key, value]) => ({ label: visitLabels[key] || key, value: value ? '已检查' : '未检查' }));
-      if (!scoped()) { this.clearDetail(); return; }
+      if (this.changedRead(sequence, userId, communityId)) return;
       this.ownerId = userId;
       this.ownerCommunityId = communityId;
       this.setData({ order, detailRows, unread, amount: yuan(order.pricing.payAmount + order.pricing.goodsCap),

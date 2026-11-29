@@ -59,7 +59,7 @@ async function main() {
     for (const phase of ['normal', 'first-session', 'late-read']) results.push(await run(item, phase));
   const failed = results.filter(result => !result.desired);
   assert.equal(results.length, 6);
-  assert.equal(failed.length, 3, 'reproduction baseline changed; inspect before editing decision record');
+  assert.equal(failed.length, 0, 'configuration pages must provide a retry after identity changes');
   console.log(JSON.stringify({ scope: 'P25/P29 actual pages; synthetic admins; cloud intercepted',
     controlsPassed: results.filter(result => result.phase === 'normal' && result.desired).length,
     boundariesFailed: failed.length, failed }, null, 2));

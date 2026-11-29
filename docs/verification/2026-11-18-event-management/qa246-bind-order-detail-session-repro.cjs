@@ -64,7 +64,7 @@ async function main() {
   results.push(await run('bind', 'late-building'));
   const failed = results.filter(result => !result.desired);
   assert.equal(results.length, 7);
-  assert.equal(failed.length, 4, 'reproduction baseline changed; inspect before editing decision record');
+  assert.equal(failed.length, 0, 'binding and order detail must reject stale profiles with a retry');
   console.log(JSON.stringify({ scope: 'P02/P08 actual pages; synthetic profiles; no cloud writes',
     controlsPassed: results.length - failed.length, boundariesFailed: failed.length, failed }, null, 2));
 }

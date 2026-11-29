@@ -56,7 +56,7 @@ Page({
       if (!current()) return;
       if (getApp().globalData.user?._id !== user._id) {
         this._ownerId = null;
-        this.setData({ orders: [], hasMore: false });
+        this.setData({ orders: [], hasMore: false, error: '登录资料已变化，请重新加载' });
         return;
       }
       if (!reset && this._ownerId !== user._id) {
@@ -68,7 +68,8 @@ Page({
       const result = await api.call('order', 'listMine', { group, offset },
         { loading: false, silent: true, redirectOnForbidden: false, isActive: active });
       if (!current()) return;
-      if (!active()) { this._ownerId = null; this.setData({ orders: [], hasMore: false }); return; }
+      if (!active()) { this._ownerId = null; this.setData({ orders: [], hasMore: false,
+        error: '登录资料已变化，请重新加载' }); return; }
       const list = result.list.map(order => ({ ...order, amountText: yuan(order.pricing.payAmount + order.pricing.goodsCap),
         slotText: slotText(order.slot), createdText: display(order.createdAt) }));
       this._ownerId = user._id;

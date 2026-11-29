@@ -1,6 +1,6 @@
 # QA234 后待统一决策事项（2026-11-28）
 
-本表只记录新发现的边界。用户要求最后统一决策；下列推荐方案尚未实施。复现调用实际小程序页面代码，使用合成身份和拦截的接口；没有访问开发云或修改业务数据。
+本表保留修复前的边界、事实和推荐方案。用户于 2026-11-29 统一选择下列推荐 A；当前本地实施与回归结果见文末“统一决策后的实施状态”。原表中的“待统一决策”和失败数量均为修复前历史记录，不代表当前待决状态。复现及回归使用实际小程序页面代码、合成身份和拦截接口；没有访问开发云或修改业务数据。
 
 | 编号 | What（做什么） | Why（为什么） | Who（谁负责） | When（何时） | Where（在哪里） | How（如何做） | How much（多少） |
 |---|---|---|---|---|---|---|---|
@@ -31,9 +31,9 @@
 | QA259（待统一决策） | 小区配置页切换小区时，同一账号失去管理员角色后，应结束加载并拒绝接纳旧小区配置。 | P22 实际页面接两个合成小区和拦截 `managementConfig` 共 2 项：正常切换通过；切到第二小区的读取未返回时撤销同一账号管理员角色，迟到结果仍写入第二小区，`loading=true`、`authorized=false`，错误为空且 `canReload=false`。旧写入按钮受 `currentAdmin()` 阻止；真实用户影响未知，本次未保存开发云配置。此前 QA159 覆盖换账号或拒绝重读，本项是同账号角色变化期间切小区。 | 用户最后统一决策；选定后由 Codex 修复、回归。 | 建议在真实小区配置及 69 页体验版最终验收前处理；其他独立测试继续。 | P22 `admin/community/community`，仅前端。 | **推荐 A**：切小区读取发起和接纳时核对原本人、管理员角色、小区及本轮序号；资格失效立即清旧配置和草稿展示、结束加载并启用只读重试。保留同一有效管理员在原小区的合法草稿和楼栋创建恢复编号，服务端配置权限不变。**B**：暂缓，保留加载卡住和旧小区数据状态。 | A 估计 20–40 分钟前端修复与关联回归；模拟器和真实权限变更另计。无需云部署或真实配置写入。 |
 | QA262（待统一决策） | 卖家“我的闲置”和“担保交易订单”续页期间同一账号切换小区时，清除原小区列表并结束加载。 | P44/P45 实际页面接合成卖家与拦截分页接口共测 4 项：正常续页 2 项通过；请求第二页后切到另一小区，两个页面都保留旧小区首批记录、`paging=true`、`hasMore=true`、错误为空，无法正常重试。`currentList()` 阻止了迟到的第二页回填，但也使 `finally` 跳过清理。服务端是否会实际返回及线上发生次数未知；本轮没有云端调用或业务写入。 | 用户最后统一决策；选定后由 Codex 修复、回归。 | 建议在跨小区卖家账号和 69 页体验版最终验收前处理；其他独立测试继续。 | P44 `idle/mine/mine`、P45 `idle/sales/sales`，仅前端。 | **推荐 A**：续页绑定本人、小区和本轮列表序号；同一可见页发现范围变化时清旧列表、`paging/hasMore`，显示资料变化与只读重试；同范围的续页网络失败保留已读记录并重试原偏移。隐藏或卸载仍静默丢弃迟到响应，既有订单和闲置权限不变。**B**：暂缓，保留 2 项未通过及旧列表持续加载。 | A 估计 20–40 分钟前端修复与关联回归；模拟器和真实跨小区账号另计。无需云部署、真实上架或订单。 |
 
-可复跑：`node docs/verification/2026-11-18-event-management/qa235-admin-list-session-races-repro.cjs`、`node docs/verification/2026-11-18-event-management/qa236-admin-order-session-repro.cjs`、`node docs/verification/2026-11-18-event-management/qa237-admin-config-content-session-repro.cjs`、`node docs/verification/2026-11-18-event-management/qa238-visible-list-session-repro.cjs`、`node docs/verification/2026-11-18-event-management/qa239-resident-detail-session-repro.cjs`、`node docs/verification/2026-11-18-event-management/qa240-resident-create-session-repro.cjs`、`node docs/verification/2026-11-18-event-management/qa241-recycle-session-repro.cjs`、`node docs/verification/2026-11-18-event-management/qa242-merchant-booking-lookup-session-repro.cjs`、`node docs/verification/2026-11-18-event-management/qa243-idle-income-session-repro.cjs`、`node docs/verification/2026-11-18-event-management/qa244-orders-membership-session-repro.cjs`、`node docs/verification/2026-11-18-event-management/qa245-me-page-session-repro.cjs`、`node docs/verification/2026-11-18-event-management/qa246-bind-order-detail-session-repro.cjs`、`node docs/verification/2026-11-18-event-management/qa247-service-forms-session-repro.cjs`、`node docs/verification/2026-11-18-event-management/qa248-provider-task-session-repro.cjs`、`node docs/verification/2026-11-18-event-management/qa249-merchant-orders-session-repro.cjs` 和 `node docs/verification/2026-11-18-event-management/qa250-merchant-dashboard-services-session-repro.cjs`。各脚本的 13、2、3、19、6、12、2、1、2、3、2、4、28、4、4、8 项失败是按**推荐 A 的期望状态**计数；退出码为 0 仅代表缺陷稳定复现，不代表页面已通过。待用户统一决策后，需改为正向通过断言并复跑原页面边界。
+修复前可复跑命令曾为 QA235–QA250 对应的 `qaNNN-*-repro.cjs`。当时脚本的失败数按推荐 A 的期望状态计数；该段仅保留原始缺陷证据。用户统一决策后，脚本已改为正向断言，当前结果见文末。
 
-QA251–QA259 各项的复现命令见 `docs/TASKS.md` 对应条目。待决复现脚本的退出码 0 同样只表示现有缺口稳定复现，不代表已修复或已完成真实账号验收。
+QA251–QA259 各项的修复前复现命令见 `docs/TASKS.md` 对应条目；原记录不代表当前本地代码状态或真实账号验收。
 
 QA238 补充证据（QA263）：P48/P69 实际页面在正常续页时均读到首批及下一页；同一账号的续页请求发出后切换小区，两页均清旧列表、结束加载，但错误为空，形成虚假空态。该结果已落在 QA238 推荐 A 的共用读取范围内，不增加待统一决策项。复跑 `node docs/verification/2026-11-18-event-management/qa263-public-list-more-community-repro.cjs`；4 项中正常 2 项通过，范围变化 2 项未通过，无开发云调用。
 
@@ -68,3 +68,9 @@ QA243 补充证据（QA268）：P47 实际卖家收入页在正常打款记录�
 | How much（多少） | A 估计 30–60 分钟前端修改及隔离回归，模拟器与双小区真机另计；无需云部署、真实聊天或费用。 |
 
 复跑 `node docs/verification/2026-11-18-event-management/qa269-idle-chat-community-repro.cjs`；正常 1 项通过、跨区文字和图片 2 项未通过。脚本退出 0 仅表示缺口稳定复现，不代表方案已实施。
+
+## 统一决策后的实施状态（2026-11-29）
+
+用户已选择 QA235–QA259、QA262、QA266、QA269 共 28 项推荐 A。对应前端改动已完成本地隔离回归；同范围补充的 QA263、QA267、QA268 也已按正向断言复跑。上述 31 个 `qaNNN-*-repro.cjs` 脚本均以退出码 0 通过，正向断言未报告失败；QA250 另补“无申请时仍能打开入驻入口”和“会话无本人编号时明确报错”，QA241 另补同账号切小区时旧报价清理。全量 Jest 55 套、653 项通过。这里的“通过”只指合成身份、拦截接口与本地页面代码。
+
+尚未把本批前端切到新的体验版本，也未以真实双账号、四宽、原生选图／拨号／支付或开发云业务数据验收这 28 项。`docs/product/PAGE_ACCEPTANCE.md` 中 69 页的最终状态仍按原台账，不因本地回归自动改为通过。旧段落中的“待统一决策”“尚未实施”是修复前时间点的记录，以本节为当前实施状态。

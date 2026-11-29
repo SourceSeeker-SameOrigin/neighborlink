@@ -14,7 +14,10 @@ Page({
   },
   onHide() { this.visible = false; this.clearContext(); },
   onUnload() { this.nativePayout = null; this.onHide(); },
-  current(context) { return Boolean(context && this.visible && context.read === this.read && getApp().globalData.user?._id === context.userId); },
+  current(context) { return Boolean(context && this.visible && context.read === this.read &&
+    getApp().globalData.user?._id === context.userId &&
+    getApp().globalData.user?.communityId === context.communityId &&
+    getApp().globalData.user?.roles?.includes('provider')); },
   onReachBottom() { if (this.data.ready && this.data.hasMore && !this.data.loading) this.load(); },
   retry() { return this.load(!this.pageError); },
   async load(reset = false, options = {}) {
@@ -27,7 +30,8 @@ Page({
     let userId, communityId;
     const pageCurrent = () => this.visible && this.read === read;
     const current = () => pageCurrent() && (!userId || (getApp().globalData.user?._id === userId &&
-      getApp().globalData.user?.communityId === communityId));
+      getApp().globalData.user?.communityId === communityId &&
+      getApp().globalData.user?.roles?.includes('provider')));
     const apiOptions = { loading: false, silent: true, redirectOnForbidden: false, isActive: current };
     this.pageError = false;
     this.setData({ loading: true, ready: false, loadError: false, error: '' });
@@ -36,6 +40,8 @@ Page({
       if (!current()) return;
       userId = user?._id; communityId = user?.communityId;
       if (!userId) throw Error('登录资料暂不可用，请重试');
+      if (!user?.roles?.includes('provider') || !getApp().globalData.user?.roles?.includes('provider'))
+        throw Error('登录身份已变化，请重新加载');
       if (!current()) return;
       if (this.nativePayout && this.nativePayout.userId !== userId) this.nativePayout = null;
       const [result, payoutResult] = await Promise.all([
@@ -46,7 +52,7 @@ Page({
       const rows = result.list.map(row => ({ ...row, amountText: yuan(row.amount), time: display(row.createdAt) }));
       const payouts = (payoutResult.list || []).filter(item => item.payeeType === 'provider').map(item => ({ ...item, amountText: yuan(item.amount),
         time: display(item.createdAt), stateText: this.payoutStateText(item.state) }));
-      this.context = { userId, read };
+      this.context = { userId, communityId, read };
       this.setData({ rows: reset ? rows : [...this.data.rows, ...rows], payouts, pending: yuan(result.pending),
         settled: yuan(result.settled), available: yuan(result.available || 0), canWithdraw: result.canWithdraw === true,
         payoutEnabled: result.payoutEnabled === true, hasMore: result.hasMore, ready: true, creatingPayout: !!this.nativePayout,

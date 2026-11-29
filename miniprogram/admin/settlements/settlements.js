@@ -83,9 +83,11 @@ Page({
     this.setData({ loading: true, ready: false, busy: false, error: '', authorized: false, isAdmin: false,
       communities: [], providers: [], merchants: [], preview: [], previewRange: null, settlements: [],
       historyLoading: false, historyError: '', historyHasMore: false, historyOffset: 0 });
-    let userId;
+    let userId, role, communityId;
     const current = () => version === this._loadVersion && this.visible !== false && !this._closed &&
-      (!userId || getApp().globalData.user?._id === userId);
+      (!userId || (getApp().globalData.user?._id === userId &&
+        getApp().globalData.user?.communityId === communityId &&
+        (!role || getApp().globalData.user?.roles?.includes(role))));
     try {
       const user = await getApp().ensureSession();
       if (!current()) return;
@@ -93,6 +95,7 @@ Page({
       if (!userId) throw new Error('登录资料暂不可用，请重试');
       const isAdmin = user.roles.includes('admin');
       if (!isAdmin && !user.roles.includes('property')) throw new Error('无权查看结算');
+      role = isAdmin ? 'admin' : 'property'; communityId = user.communityId;
       if (!current()) return;
       this.syncDateOwner(userId);
       this.setData({ authorized: true, isAdmin });
@@ -125,7 +128,9 @@ Page({
       if (current()) this.setData({ loading: false });
       else if (version === this._loadVersion && this.visible !== false && !this._closed && userId) {
         this.setData({ loading: false, ready: false, authorized: false, isAdmin: false,
-          settlements: [], error: '登录身份已变化，请重新加载' });
+          communities: [], providers: [], merchants: [], preview: [], previewRange: null,
+          settlements: [], historyLoading: false, historyHasMore: false, historyOffset: 0,
+          error: '登录身份已变化，请重新加载' });
       }
     }
   },

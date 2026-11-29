@@ -64,7 +64,7 @@ async function main() {
       results.push(await run(pageId, file, phase));
   const failed = results.filter(result => !result.desired);
   assert.equal(results.length, 35);
-  assert.equal(failed.length, 28, 'reproduction baseline changed; inspect before editing decision record');
+  assert.equal(failed.length, 0, 'service forms must clear stale scope and allow a read-only retry');
   console.log(JSON.stringify({ scope: 'Seven actual service-form pages; synthetic users; no cloud writes',
     controlsPassed: results.length - failed.length, boundariesFailed: failed.length,
     failedByPhase: Object.fromEntries(['session-error', 'first-session', 'late-community', 'late-community-same-user'].map(phase =>

@@ -49,7 +49,7 @@ async function main() {
   for (const phase of ['normal', 'first-session', 'late-lookup']) results.push(await run(phase));
   const failed = results.filter(result => !result.desired);
   assert.equal(results.length, 3);
-  assert.equal(failed.length, 1, 'reproduction baseline changed; inspect before editing decision record');
+  assert.equal(failed.length, 0, 'booking lookup must end loading after an identity change');
   console.log(JSON.stringify({ scope: 'P60 actual page; synthetic users; no cloud writes',
     controlsPassed: results.filter(result => result.desired).length,
     boundariesFailed: failed.length, failed }, null, 2));

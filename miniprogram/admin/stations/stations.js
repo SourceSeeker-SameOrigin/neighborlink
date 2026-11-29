@@ -6,13 +6,26 @@ Page({
     this._hidden = true;
     this.sequence = (this.sequence || 0) + 1;
     this._ownerId = null;
+    this._ownerCommunityId = null;
     this.setData({ rows: [], hasMore: false, loading: false, busy: false, error: '' });
   },
   onUnload() { this.onHide(); this._closed = true; },
   currentOwner(sequence = this.sequence) {
     const user = getApp().globalData.user;
     return !this._closed && !this._hidden && sequence === this.sequence &&
-      this._ownerId && user?._id === this._ownerId && user.roles?.includes('admin');
+      this._ownerId && user?._id === this._ownerId &&
+      user?.communityId === this._ownerCommunityId && user.roles?.includes('admin');
+  },
+  scopeMatches(user) { const current = getApp().globalData.user; return Boolean(user?._id &&
+    current?._id === user._id && current.communityId === user.communityId &&
+    user.roles?.includes('admin') && current.roles?.includes('admin')); },
+  invalidateIdentity() {
+    if (this._closed || this._hidden) return;
+    this.sequence = (this.sequence || 0) + 1;
+    this._ownerId = null;
+    this._ownerCommunityId = null;
+    this.setData({ rows: [], hasMore: false, loading: false, busy: false,
+      error: '登录身份已变化，请重新加载' });
   },
   onReachBottom() { if (this.data.hasMore && !this.data.loading) this.load(); },
   retry() { return this.load(this._failedReset !== false); },
@@ -22,26 +35,25 @@ Page({
     const isActive = () => !this._closed && !this._hidden && sequence === this.sequence;
     const offset = reset ? 0 : this.data.rows.length;
     this._failedReset = reset;
-    if (reset) this._ownerId = null;
+    if (reset) { this._ownerId = null; this._ownerCommunityId = null; }
     this.setData({ loading: true, error: '', ...(reset ? { rows: [], hasMore: true } : {}) });
+    let user;
     try {
-      const user = await getApp().ensureSession();
+      user = await getApp().ensureSession();
       if (!isActive()) return;
-      if (getApp().globalData.user?._id !== user._id || !user.roles?.includes('admin')) throw new Error('无权查看驿站申请');
+      if (!this.scopeMatches(user)) { this.invalidateIdentity(); return; }
       if (!reset && this._ownerId !== user._id) throw new Error('审核身份已变化，请重新加载');
       const result = await api.call('station', 'listApplications', { status: 'pending', offset },
         { loading: false, silent: true, redirectOnForbidden: false,
-          isActive: () => isActive() && getApp().globalData.user?._id === user._id });
+          isActive: () => isActive() && this.scopeMatches(user) });
       if (!isActive()) return;
-      if (getApp().globalData.user?._id !== user._id) {
-        this._ownerId = null;
-        this.setData({ rows: [], hasMore: false });
-        return;
-      }
+      if (!this.scopeMatches(user)) { this.invalidateIdentity(); return; }
       this._ownerId = user._id;
+      this._ownerCommunityId = user.communityId;
       this.setData({ rows: reset ? result.list : this.data.rows.concat(result.list), hasMore: result.hasMore });
     } catch (error) {
       if (isActive()) {
+        if (user && !this.scopeMatches(user)) { this.invalidateIdentity(); return; }
         const clear = reset || error.code === 'E_FORBIDDEN' || !this._ownerId ||
           getApp().globalData.user?._id !== this._ownerId;
         if (clear) this._ownerId = null;

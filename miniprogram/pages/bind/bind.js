@@ -24,8 +24,12 @@ Page({
   currentRead(sequence) { return !this.hidden && !this.closed && sequence === this.readSequence; },
   currentOwner(sequence = this.readSequence) {
     const user = getApp().globalData.user;
-    return !this.hidden && !this.closed && sequence === this.readSequence && !!this.ownerId &&
-      user?._id === this.ownerId && user?.communityId === this.ownerCommunityId;
+    if (this.hidden || this.closed || sequence !== this.readSequence || !this.ownerId) return false;
+    if (user?._id === this.ownerId && user?.communityId === this.ownerCommunityId) return true;
+    this.clearOwnerData();
+    this.setData({ loading: false, saving: false, authorizing: false,
+      error: '登录资料已变化，请重新加载' });
+    return false;
   },
   clearOwnerData() {
     this.setData({ communities: [], buildings: [], units: [], communityIndex: 0, buildingIndex: 0,

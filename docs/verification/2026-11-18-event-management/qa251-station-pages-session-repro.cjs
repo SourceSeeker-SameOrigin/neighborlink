@@ -59,7 +59,7 @@ async function main() {
     'late-community', 'late-role']) results.push(await run(item, phase));
   const failed = results.filter(result => !result.desired);
   assert.equal(results.length, 15);
-  assert.equal(failed.length, 12, 'reproduction baseline changed; inspect before editing decision record');
+  assert.equal(failed.length, 0, 'station pages must clear stale identity and reads');
   console.log(JSON.stringify({ scope: 'P62/P64/P65 actual pages; synthetic users; zero cloud writes',
     controlsPassed: results.length - failed.length, boundariesFailed: failed.length, failed }, null, 2));
 }

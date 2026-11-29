@@ -60,10 +60,10 @@ async function imageScenario() {
 
 async function main() {
   const results = [await scenario(false), await scenario(true)];
-  assert.deepEqual(results.map(result => result.desired), [true, false],
-    'The baseline changed; inspect results before updating the pending decision.');
+  assert.deepEqual(results.map(result => result.desired), [true, true],
+    'A stale conversation cannot send after the community changes.');
   const image = await imageScenario();
-  assert.equal(image.desired, false, 'The image callback baseline changed; inspect before updating evidence.');
+  assert.equal(image.desired, true, 'A stale image upload cannot send after the community changes.');
   const communities = [
     { _id: 'community-a', status: 'active', features: { idle: true, chat: true } },
     { _id: 'community-b', status: 'active', features: { idle: true, chat: true } }

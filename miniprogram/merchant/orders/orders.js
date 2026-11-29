@@ -18,7 +18,20 @@ Page({
   onUnload() { this.operation = null; this.onHide(); },
   current(context) {
     return !!(context && this.visible && context.read === this.read &&
-      getApp().globalData.user?._id === context.userId && getApp().globalData.user?.merchantId === context.merchantId);
+      getApp().globalData.user?._id === context.userId &&
+      getApp().globalData.user?.merchantId === context.merchantId &&
+      getApp().globalData.user?.communityId === context.communityId &&
+      getApp().globalData.user?.roles?.includes('merchant'));
+  },
+  changedRead(read, user) {
+    if (!this.visible || this.read !== read) return true;
+    const current = getApp().globalData.user;
+    if (current?._id === user._id && current?.merchantId === user.merchantId &&
+        current?.communityId === user.communityId && current?.roles?.includes('merchant')) return false;
+    this.clearContext();
+    this.setData({ loading: false, ready: false, busy: false,
+      error: '登录资料已变化，请重新加载' });
+    return true;
   },
   async load(options = {}) {
     const append = options.append === true;
@@ -39,6 +52,7 @@ Page({
     try {
       const user = await getApp().ensureSession();
       if (!current()) return;
+      if (this.changedRead(read, user)) return;
       userId = user?._id; merchantId = user?.merchantId;
       if (!userId) throw Error('登录资料暂不可用，请重试');
       if (!current()) return;
@@ -46,6 +60,7 @@ Page({
       let offset = append ? this.offset : 0, rows = append ? this.data.list.slice() : [], hasMore;
       do {
         const result = await api.call('merchant', 'merchantOrders', { offset }, apiOptions);
+        if (this.changedRead(read, user)) return;
         if (!current()) return;
         const batch = result.list || [];
         if (!Array.isArray(batch) || (result.hasMore && !batch.length)) throw Error('订单分页结果异常，请重试');
@@ -55,7 +70,7 @@ Page({
         offset += batch.length; hasMore = result.hasMore === true;
       } while (!append && media && this.operation === media && hasMore && offset < limit);
       this.offset = offset;
-      this.context = { userId, merchantId, read };
+      this.context = { userId, merchantId, communityId: user.communityId, read };
       this.setData({ list: rows, hasMore, ready: true, busy: !!this.operation });
       return this.context;
     } catch (error) {

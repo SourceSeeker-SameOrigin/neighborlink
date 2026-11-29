@@ -32,8 +32,16 @@ async function readList(page, initial, failureMessage, fetchList, pendingWrite, 
   const sequence = page._readSequence = (page._readSequence || 0) + 1;
   const active = () => visible() && page._readSequence === sequence;
   let userId, communityId;
+  let scopeChanged = false;
+  const currentScope = () => getApp().globalData.user;
   const scopedActive = () => active() && (!userId ||
-    (getApp().globalData.user?._id === userId && getApp().globalData.user?.communityId === communityId));
+    (currentScope()?._id === userId && currentScope()?.communityId === communityId));
+  const checkScope = () => {
+    if (!active()) return false;
+    if (scopedActive()) return true;
+    scopeChanged = true;
+    return false;
+  };
   page.setData({ ...initial, loading: true, error: '' });
   try {
     // A return during an explicit claim must read the resulting inventory.
@@ -43,13 +51,19 @@ async function readList(page, initial, failureMessage, fetchList, pendingWrite, 
     if (!active()) return;
     userId = user?._id;
     communityId = user?.communityId;
-    if (!scopedActive()) return;
+    if (!checkScope()) return;
     const patch = await fetchList(user, { loading: false, silent: true, isActive: scopedActive });
-    if (scopedActive() && patch) page.setData(patch);
+    if (checkScope() && patch) page.setData(patch);
   } catch (error) {
-    if (scopedActive()) page.setData({ error: error.message || failureMessage });
+    if (checkScope()) page.setData({ error: error.message || failureMessage });
   } finally {
-    if (active()) page.setData({ ...(scopedActive() ? {} : scopeReset), loading: false });
+    if (active()) {
+      checkScope();
+      const reset = scopeChanged ? scopeReset : {};
+      page.setData({ ...reset, loading: false,
+        ...(scopeChanged ? { error: '登录资料已变化，请重新加载',
+          ...(Object.prototype.hasOwnProperty.call(page.data, 'needsBinding') ? { needsBinding: false } : {}) } : {}) });
+    }
   }
 }
 

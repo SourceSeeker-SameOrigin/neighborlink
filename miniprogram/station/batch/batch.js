@@ -29,11 +29,9 @@ Page({
   async load(options = {}) {
     if (!this.visible || !this.batchId) return;
     if (options.preserveMedia !== true) this.operation = null;
-    const hadVerifiedContext = !!this.context;
     this.clearContext();
     const read = this.read, batchId = this.batchId;
     let identity = owner(getApp().globalData.user);
-    const hadKnownOwner = !!identity;
     const live = () => this.visible && read === this.read && batchId === this.batchId;
     const current = () => live() && (!identity || identity === owner(getApp().globalData.user));
     this.setData({ loading: true });
@@ -56,13 +54,12 @@ Page({
         items: batch.items.map(item => ({ ...item, atText: item.at ? display(item.at) : '' })) } });
     } catch (error) {
       if (live()) {
-        if ((hadVerifiedContext || hadKnownOwner) && identity && owner(getApp().globalData.user) !== identity) return;
         this.operation = null;
         this.setData({ busy: false, error: identity && owner(getApp().globalData.user) !== identity
           ? '登录身份已变化，请重新加载' : error.message || '批次加载失败' });
       }
     } finally {
-      if (live() && !((hadVerifiedContext || hadKnownOwner) && identity && owner(getApp().globalData.user) !== identity)) {
+      if (live()) {
         this.setData({ loading: false }); await this.finishMedia();
       }
     }

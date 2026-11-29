@@ -19,7 +19,10 @@ Page({
   onHide() { this.visible = false; clearInterval(this.timer); this.clearContext(); },
   onUnload() { this.onHide(); },
   current(context) {
-    return Boolean(context && this.visible && this.read === context.read && getApp().globalData.user?._id === context.userId);
+    return Boolean(context && this.visible && this.read === context.read &&
+      getApp().globalData.user?._id === context.userId &&
+      getApp().globalData.user?.communityId === context.communityId &&
+      getApp().globalData.user?.roles?.includes('provider'));
   },
   onReachBottom() { if (this.data.hasMore && !this.data.loading) this.load(); },
   more() { return this.load(); },
@@ -33,7 +36,8 @@ Page({
     let userId, communityId;
     const pageCurrent = () => this.visible && this.read === read;
     const current = () => pageCurrent() && (!userId || (getApp().globalData.user?._id === userId &&
-      getApp().globalData.user?.communityId === communityId));
+      getApp().globalData.user?.communityId === communityId &&
+      getApp().globalData.user?.roles?.includes('provider')));
     this.pageError = false;
     this.setData({ loading: true, ready: false, error: '' });
     try {
@@ -41,6 +45,8 @@ Page({
       if (!current()) return;
       userId = user?._id; communityId = user?.communityId;
       if (!userId) throw Error('登录资料暂不可用，请重试');
+      if (!user?.roles?.includes('provider') || !getApp().globalData.user?.roles?.includes('provider'))
+        throw Error('登录身份已变化，请重新加载');
       if (!current()) return;
       let nextOffset = reset ? 0 : this.nextOffset;
       let hasMore = true;
@@ -61,7 +67,7 @@ Page({
       const tasks = found.filter(item => !seen.has(item._id)).map(item => ({ ...item,
         income: yuan(item.estimatedIncome), slotText: slotText(item.slot) }));
       this.nextOffset = nextOffset;
-      this.context = { userId, read };
+      this.context = { userId, communityId, read };
       this.setData({ tasks: reset ? tasks : [...this.data.tasks, ...tasks], hasMore, ready: true,
         stationDeliveryEnabled: Boolean(getApp().globalData.community?.features?.stationDelivery) });
     } catch (error) {

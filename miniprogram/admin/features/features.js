@@ -37,7 +37,8 @@ Page({
   contextCurrent(context) {
     const user = getApp().globalData.user;
     return Boolean(context && this.readContext === context && this._visible !== false && !this._closed &&
-      user && user._id === context.userId && Array.isArray(user.roles) && user.roles.includes('admin'));
+      user && user._id === context.userId && user.communityId === context.communityId &&
+      Array.isArray(user.roles) && user.roles.includes('admin'));
   },
   currentRead() { return this.data.ready && this.contextCurrent(this.readContext); },
   clearOld(message = '登录身份已变化，请重新加载') {
@@ -45,7 +46,7 @@ Page({
     this.readContext = null;
     this.operation = null;
     this.communityFeatures = null;
-    this.setData({ ready: false, saving: false, items: [], communities: [], global: {}, error: message });
+    this.setData({ loading: false, ready: false, saving: false, items: [], communities: [], global: {}, error: message });
   },
   async load() {
     if (this._closed || this._visible === false ||
@@ -57,19 +58,23 @@ Page({
     this.operation = null;
     this.communityFeatures = null;
     this.setData({ loading: true, ready: false, saving: false, error: '', items: [], communities: [], global: {} });
-    let userId;
+    let userId, communityId;
     const current = () => version === this._loadVersion && this._visible !== false && !this._closed &&
-      (!userId || getApp().globalData.user?._id === userId);
+      (!userId || (getApp().globalData.user?._id === userId &&
+        getApp().globalData.user?.communityId === communityId &&
+        getApp().globalData.user?.roles?.includes('admin')));
     try {
       const user = await getApp().ensureSession();
       if (!current()) return;
       userId = user?._id;
+      communityId = user?.communityId;
       if (!userId) throw new Error('登录资料暂不可用，请重试');
       if (!user.roles.includes('admin')) throw new Error('只有运营管理员可配置扩展功能');
+      if (!current()) { this.clearOld(); return; }
       const communities = await listAll('catalog', 'listCommunities');
       if (!current()) return;
       this.setData({ communities, communityIndex: Math.max(0, communities.findIndex(item => item._id === user.communityId)) });
-      this.readContext = { userId, version };
+      this.readContext = { userId, communityId, version };
       await this.refresh();
     } catch (error) { if (current()) this.setData({ error: error.message || '加载失败' }); }
     finally {

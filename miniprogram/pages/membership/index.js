@@ -15,6 +15,14 @@ Page({
       !!this.userId && getApp().globalData.user?._id === this.userId &&
       getApp().globalData.user?.communityId === this.ownerCommunityId;
   },
+  changedRead(sequence, user) {
+    if (this.closed || this.hidden || sequence !== this.sequence) return true;
+    const current = getApp().globalData.user;
+    if (current?._id === user._id && current?.communityId === user.communityId) return false;
+    this.clearOwnerData();
+    this.setData({ loading: false, error: '登录资料已变化，请重新加载' });
+    return true;
+  },
   clearOwnerData() {
     this.setData({ ready: false, plans: [], cards: [], addresses: [], addressIndex: 0,
       createdOrderId: '', navigationError: '', recoveryPending: false, recoveryHint: '',
@@ -60,6 +68,7 @@ Page({
       }
       if (this.pendingPurchase) {
         const found = await this.lookupPending(sequence);
+        if (this.changedRead(sequence, user)) return;
         if (!this.currentOwner(sequence) || found) return;
       }
       if (!user.buildingId && !(user.addresses && user.addresses.length)) { wx.redirectTo({ url: '/pages/bind/bind' }); return; }
@@ -77,6 +86,7 @@ Page({
         entry: this.pendingPurchase?.entry || this.data.entry, entryPassword: '' });
       const [plans, mine] = await Promise.all([api.call('membership', 'plans', { addressId: addresses[addressIndex].id || undefined }, { loading: false, silent: true }),
         api.call('membership', 'mine', {}, { loading: false, silent: true })]);
+      if (this.changedRead(sequence, user)) return;
       if (!current() || !this.currentOwner(sequence)) return;
       const pendingPlan = plans.list.find(plan => plan.code === this.pendingPurchase?.planCode);
       this.setData({ ready: true, plans: plans.list.map(plan => ({ ...plan, priceText: yuan(plan.payAmount), originalText: yuan(plan.price) })),

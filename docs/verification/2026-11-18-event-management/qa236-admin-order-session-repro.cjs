@@ -49,7 +49,7 @@ async function main() {
   const results = [];
   for (const phase of ['normal', 'first-session', 'late-detail']) results.push(await run(phase));
   const failed = results.filter(result => !result.desired);
-  assert.equal(failed.length, 2, 'reproduction baseline changed; inspect before editing the decision record');
+  assert.equal(failed.length, 0, 'admin order details must reject stale identity results');
   console.log(JSON.stringify({ scope: 'P20 actual page; synthetic admins and order; cloud intercepted',
     controlsPassed: results.filter(result => result.phase === 'normal' && result.desired).length,
     boundariesFailed: failed.length, failed }, null, 2));

@@ -19,21 +19,39 @@ Page({
   clearPrivate() { this.setData({ rows: [], form: { ...EMPTY }, issueTemplateIndex: 0,
     error: '',
     issueRecoveryHint: '', issueLookupError: false, templateRecoveryHint: '', templateLookupError: false,
-    recoveredTemplateId: '' }); this.ownerId = null; this.pendingIssue = null; this.pendingTemplate = null; },
+    recoveredTemplateId: '' }); this.ownerId = null; this.ownerCommunityId = null;
+    this.pendingIssue = null; this.pendingTemplate = null; },
+  invalidateIdentity() {
+    if (this.hidden || this.closed) return;
+    this.sequence = (this.sequence || 0) + 1;
+    this.clearPrivate();
+    this.setData({ loading: false, saving: false, error: '登录身份已变化，请重新加载' });
+  },
   currentAdmin(sequence = this.sequence) {
     const user = getApp().globalData.user;
+    if (!this.hidden && !this.closed && sequence === this.sequence && this.ownerId &&
+        (user?._id !== this.ownerId || user?.communityId !== this.ownerCommunityId ||
+          !user.roles?.includes('admin'))) {
+      this.invalidateIdentity();
+      return false;
+    }
     return !this.hidden && !this.closed && sequence === this.sequence && !!this.ownerId &&
-      user?._id === this.ownerId && user.roles?.includes('admin');
+      user?._id === this.ownerId && user?.communityId === this.ownerCommunityId &&
+      user.roles?.includes('admin');
   },
   async load() {
     const sequence = this.sequence = (this.sequence || 0) + 1;
     this.setData({ loading: true, error: '', rows: [] });
     try {
       const user = await getApp().ensureSession();
-      if (this.hidden || this.closed || sequence !== this.sequence || getApp().globalData.user?._id !== user._id) return;
+      if (this.hidden || this.closed || sequence !== this.sequence) return;
+      if (getApp().globalData.user?._id !== user?._id ||
+          getApp().globalData.user?.communityId !== user?.communityId ||
+          !getApp().globalData.user?.roles?.includes('admin')) { this.invalidateIdentity(); return; }
       if (!user.roles.includes('admin')) throw new Error('只有运营管理员可管理优惠券');
-      if (this.ownerId && this.ownerId !== user._id) this.clearPrivate();
+      if (this.ownerId && (this.ownerId !== user._id || this.ownerCommunityId !== user.communityId)) this.clearPrivate();
       this.ownerId = user._id;
+      this.ownerCommunityId = user.communityId;
       const result = await api.call('coupon', 'adminTemplates', {}, { loading: false, silent: true });
       if (!this.currentAdmin(sequence)) return;
       this.setData({ rows: result.list, issueTemplateIndex: Math.max(0, result.list.findIndex(item => item._id === this.data.form.issueTemplateId)) });
@@ -68,8 +86,14 @@ Page({
             ? '上次发券已核对完成，共 ' + found.issued + ' 张。请核对券记录后再开始新批次。'
             : '上次发券查到 ' + found.issued + ' 张。请重填原收件人并用原编号核对或重试。' });
       }
-    } catch (error) { if (!this.hidden && !this.closed && sequence === this.sequence) { this.clearPrivate(); this.setData({ error: error.message || '加载失败' }); } }
-    finally { if (!this.hidden && !this.closed && sequence === this.sequence) this.setData({ loading: false }); }
+    } catch (error) { if (!this.hidden && !this.closed && sequence === this.sequence) {
+      if (this.ownerId && !this.currentAdmin(sequence)) this.invalidateIdentity();
+      else { this.clearPrivate(); this.setData({ error: error.message || '加载失败' }); }
+    } }
+    finally { if (!this.hidden && !this.closed && sequence === this.sequence) {
+      if (this.ownerId && !this.currentAdmin(sequence)) this.invalidateIdentity();
+      else this.setData({ loading: false });
+    } }
   },
   field(event) {
     const field = event.currentTarget.dataset.field;

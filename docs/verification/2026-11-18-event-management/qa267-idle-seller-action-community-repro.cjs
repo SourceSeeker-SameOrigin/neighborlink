@@ -51,7 +51,7 @@ async function main() {
   const failed = results.filter(result => !result.desired);
   console.log(JSON.stringify({ scope: 'P46 actual page; synthetic seller and order; zero cloud writes',
     controlsPassed: results.length - failed.length, boundariesFailed: failed.length, results }, null, 2));
-  assert.equal(failed.length, 2, 'baseline changed; inspect before editing decision record');
+  assert.equal(failed.length, 0, 'seller actions must clear stale order data after a community switch');
 }
 
 main().catch(error => { console.error(error.stack); process.exitCode = 1; });

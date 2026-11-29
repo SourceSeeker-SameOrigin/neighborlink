@@ -50,6 +50,7 @@ Page({
     const user = getApp().globalData.user;
     return Boolean(context && this.readContext === context && this._visible !== false && !this._closed &&
       user && user._id === context.userId && Array.isArray(user.roles) &&
+      user.communityId === context.communityId &&
       (context.isAdmin ? user.roles.includes('admin') :
         user.roles.includes('property') && user.communityId === context.communityId));
   },
@@ -140,16 +141,21 @@ Page({
       error: '', noticeError: '', adError: '', authorized: false, isAdmin: false,
       user: null, communities: [], notices: [], ads: [], noticeHasMore: false, adHasMore: false,
       noticePaging: false, adPaging: false });
-    let userId;
+    let userId, communityId, role;
     const current = () => sequence === this.loadSequence && this._visible !== false && !this._closed &&
-      (!userId || getApp().globalData.user?._id === userId);
+      (!userId || (getApp().globalData.user?._id === userId &&
+        getApp().globalData.user?.communityId === communityId &&
+        getApp().globalData.user?.roles?.includes(role)));
     try {
       const user = await getApp().ensureSession();
       if (!current()) return;
       userId = user?._id;
+      communityId = user?.communityId;
       if (!userId) throw new Error('登录资料暂不可用，请重试');
       if (!user.roles.includes('admin') && !user.roles.includes('property')) throw new Error('仅管理员或物业可管理内容');
       const isAdmin = user.roles.includes('admin');
+      role = isAdmin ? 'admin' : 'property';
+      if (!current()) { this.invalidateIdentity(); return; }
       if (this.draftOwnerId && this.draftOwnerId !== userId) {
         this.clearDrafts(); this.setData({ communityId: '', noticeRecoveryHint: '', adRecoveryHint: '',
           noticeLookupError: false, adLookupError: false, createdNoticeId: '', createdAdId: '' });

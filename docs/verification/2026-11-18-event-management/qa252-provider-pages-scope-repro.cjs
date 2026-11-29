@@ -52,7 +52,7 @@ async function main() {
     results.push(await run(item, phase));
   const failed = results.filter(result => !result.desired);
   assert.equal(results.length, 9);
-  assert.equal(failed.length, 6, 'reproduction baseline changed; inspect before editing decision record');
+  assert.equal(failed.length, 0, 'provider actions must reject changed role or community');
   console.log(JSON.stringify({ scope: 'P14/P15/P17 actual provider pages; synthetic identities; zero cloud writes',
     controlsPassed: results.length - failed.length, boundariesFailed: failed.length, failed }, null, 2));
 }

@@ -37,7 +37,7 @@ async function run(phase) {
   const desired = phase === 'normal'
     ? !observed.loading && observed.ready && observed.communityReady && observed.buildings === 1
     : !observed.loading && !observed.ready && !observed.communityLoading &&
-      !observed.communities && !observed.buildings && /身份.*变化|资料.*变化/.test(observed.error) &&
+      !observed.communities && !observed.buildings && /身份.*变化|资料.*变化|权限.*变化/.test(observed.error) &&
       (phase !== 'directory' || !observed.reads.includes('listProviders'));
   page.onHide();
   return { ...observed, desired };
@@ -47,9 +47,9 @@ async function main() {
   const results = [];
   for (const phase of ['normal', 'directory', 'building']) results.push(await run(phase));
   const failed = results.filter(result => !result.desired);
-  assert.equal(failed.length, 2, 'reproduction baseline changed; inspect before editing decision record');
   console.log(JSON.stringify({ scope: 'P23 actual page; synthetic role change; zero cloud writes',
     controlsPassed: results.length - failed.length, boundariesFailed: failed.length, failed }, null, 2));
+  assert.equal(failed.length, 0, 'poster page must clear directory after role revocation');
 }
 
 main().catch(error => { console.error(error.stack); process.exitCode = 1; });

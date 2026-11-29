@@ -55,7 +55,7 @@ async function main() {
     results.push(await run(phase));
   const failed = results.filter(result => !result.desired);
   assert.equal(results.length, 4);
-  assert.equal(failed.length, 2, 'reproduction baseline changed; inspect before editing decision record');
+  assert.equal(failed.length, 0, 'Me must clear stale profile after identity change');
   console.log(JSON.stringify({ scope: 'Me actual page; synthetic profiles; no cloud writes',
     controlsPassed: results.filter(result => result.desired).length,
     boundariesFailed: failed.length, failed }, null, 2));

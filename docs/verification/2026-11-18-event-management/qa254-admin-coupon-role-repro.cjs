@@ -50,7 +50,7 @@ async function main() {
   const results = [];
   for (const phase of ['normal', 'action', 'late-list']) results.push(await run(phase));
   const failed = results.filter(result => !result.desired);
-  assert.equal(failed.length, 2, 'reproduction baseline changed; inspect before editing decision record');
+  assert.equal(failed.length, 0, 'revoked administrators cannot retain coupon drafts or act on them');
   console.log(JSON.stringify({ scope: 'P28 actual page; synthetic role change; zero cloud writes',
     controlsPassed: results.length - failed.length, boundariesFailed: failed.length, failed }, null, 2));
 }

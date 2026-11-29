@@ -19,14 +19,32 @@ Page({
     this._hidden = true;
     this.sequence = (this.sequence || 0) + 1;
     this._ownerId = null;
+    this._ownerCommunityId = null;
+    this._ownerRole = null;
     this.setData({ rows: [], hasMore: false, loading: false, exporting: false, isAdmin: false, readOnly: true, error: '' });
   },
   onUnload() { this.onHide(); this._closed = true; },
   visible() { return !this._closed && !this._hidden; },
+  scopeMatches(user) {
+    const current = getApp().globalData.user;
+    const role = user?.roles?.includes('admin') ? 'admin' : user?.roles?.includes('property') ? 'property' : '';
+    return Boolean(user?._id && role && current?._id === user._id &&
+      current.communityId === user.communityId && current.roles?.includes(role) &&
+      (role !== 'property' || !current.roles?.includes('admin')));
+  },
+  clearChangedScope() {
+    if (!this.visible()) return;
+    this._ownerId = null;
+    this._ownerCommunityId = null;
+    this._ownerRole = null;
+    this.setData({ rows: [], hasMore: false, loading: false, isAdmin: false, readOnly: true,
+      error: '登录身份已变化，请重新加载' });
+  },
   currentOwner() {
     const user = getApp().globalData.user;
     if (this.visible() && this._ownerId && user?._id === this._ownerId &&
-      (user.roles?.includes('admin') || user.roles?.includes('property'))) return true;
+      user?.communityId === this._ownerCommunityId && user.roles?.includes(this._ownerRole) &&
+      (this._ownerRole !== 'property' || !user.roles?.includes('admin'))) return true;
     this._ownerId = null;
     this.setData({ rows: [], hasMore: false, isAdmin: false, readOnly: true });
     return false;
@@ -45,29 +63,31 @@ Page({
     const statusIndex = this.data.statusIndex;
     const offset = reset ? 0 : this.data.rows.length;
     this._failedReset = reset;
-    if (reset) this._ownerId = null;
+    if (reset) { this._ownerId = null; this._ownerCommunityId = null; this._ownerRole = null; }
     this.setData({ loading: true, error: '', ...(reset ? { rows: [], hasMore: true, isAdmin: false, readOnly: true } : {}) });
     try {
       const user = await getApp().ensureSession();
       if (!current()) return;
-      if (getApp().globalData.user?._id !== user._id ||
-          (!user.roles?.includes('admin') && !user.roles?.includes('property'))) throw new Error('无权查看订单管理');
+      if (!this.scopeMatches(user)) throw new Error('登录身份已变化，请重新加载');
       if (!reset && this._ownerId !== user._id) throw new Error('管理身份已变化，请重新加载');
       const result = await api.call('admin', 'listOrders', { status: ['', 'pending_quote', 'pending_pay', 'paid', 'accepted', 'in_service', 'delivered', 'completed', 'disputed', 'refunded', 'cancelled', 'closed'][statusIndex],
         offset }, { loading: false, silent: true, redirectOnForbidden: false,
-          isActive: () => current() && getApp().globalData.user?._id === user._id });
+          isActive: () => current() && this.scopeMatches(user) });
       if (!current()) return;
-      if (getApp().globalData.user?._id !== user._id) { this.currentOwner(); return; }
+      if (!this.scopeMatches(user)) { this.clearChangedScope(); return; }
       const rows = result.list.map(order => ({ ...order,
         amount: order.status === 'pending_quote' ? '待商家报价' : yuan(order.pricing.payAmount + order.pricing.goodsCap),
         createdText: display(order.createdAt) }));
       this._ownerId = user._id;
+      this._ownerCommunityId = user.communityId;
+      this._ownerRole = user.roles.includes('admin') ? 'admin' : 'property';
       this.setData({ rows: reset ? rows : [...this.data.rows, ...rows], hasMore: result.hasMore,
         readOnly: result.readOnly, isAdmin: user.roles.includes('admin') });
     } catch (error) {
       if (current()) {
         const clear = reset || error.code === 'E_FORBIDDEN' || !this._ownerId ||
-          getApp().globalData.user?._id !== this._ownerId;
+          getApp().globalData.user?._id !== this._ownerId ||
+          getApp().globalData.user?.communityId !== this._ownerCommunityId;
         if (clear) this._ownerId = null;
         this.setData({ ...(clear ? { rows: [], hasMore: false, isAdmin: false, readOnly: true } : {}),
           error: error.message || '订单加载失败' });

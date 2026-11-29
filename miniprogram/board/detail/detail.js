@@ -15,6 +15,14 @@ Page({
   clearDetail() { this.setData({ post: null, comments: [], commentText: '', busy: false,
     commentRecovery: '', commentRecoveryHint: '', commentsHasMore: false, commentsNextOffset: 0,
     commentsPaging: false, commentsError: '' }); },
+  changedRead(sequence, user) {
+    if (this.hidden || this.closed || sequence !== this.readSequence) return true;
+    const current = getApp().globalData.user;
+    if (current?._id === user._id && current?.communityId === user.communityId) return false;
+    this.clearDetail();
+    this.setData({ loading: false, error: '登录资料已变化，请重新加载' });
+    return true;
+  },
   currentDetail(sequence = this.readSequence) {
     const user = getApp().globalData.user;
     return !this.hidden && !this.closed && sequence === this.readSequence && !!this.ownerId &&
@@ -57,15 +65,14 @@ Page({
     this.setData({ loading: true, error: '' });
     try {
       const user = await getApp().ensureSession();
-      if (this.hidden || this.closed || sequence !== this.readSequence || getApp().globalData.user?._id !== user._id) return;
+      if (this.changedRead(sequence, user)) return;
       if (this.ownerId && this.ownerId !== user._id) { this.commentReceipt = null; this.commentRequestId = null; }
       this.ownerId = user._id; this.ownerCommunityId = user.communityId;
       const active = () => !this.hidden && !this.closed && sequence === this.readSequence &&
         getApp().globalData.user?._id === user._id && getApp().globalData.user?.communityId === user.communityId;
       const result = await api.call('board', 'detail', { postId: this.postId },
         { loading: false, silent: true, isActive: active });
-      if (this.hidden || this.closed || sequence !== this.readSequence || getApp().globalData.user?._id !== user._id ||
-          getApp().globalData.user?.communityId !== user.communityId) return;
+      if (this.changedRead(sequence, user)) return;
       const post = { ...result.post, timeText: display(result.post.createdAt), imageUrls: result.post.images,
         departText: result.post.carry ? display(result.post.carry.departAt) : '',
         returnText: result.post.carry && result.post.carry.returnAt ? display(result.post.carry.returnAt) : '',

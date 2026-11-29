@@ -67,7 +67,7 @@ async function main() {
   for (const phase of ['late-detail', 'same-id-new-community']) results.push(await run(pages[4], phase));
   const failed = results.filter(result => !result.desired);
   assert.equal(results.length, 17);
-  assert.equal(failed.length, 12, 'reproduction baseline changed; inspect before editing decision record');
+  assert.equal(failed.length, 0, 'publish forms must clear stale identity and expose retry');
   console.log(JSON.stringify({ scope: 'P40 three types and P43 new/edit; synthetic users; no cloud writes',
     controlsPassed: results.filter(result => result.phase === 'normal' && result.desired).length,
     boundariesFailed: failed.length, failed }, null, 2));

@@ -24,12 +24,10 @@ Page({
     if (!this.visible) return;
     if (!reset && (this.data.loading || this.data.busy || !this.data.hasMore)) return;
     if (!reset && !this.current(this.context)) return this.load(true);
-    const hadVerifiedContext = !!this.context;
     this.invalidate();
     if (reset) this.offset = 0;
     const read = this.read, offset = this.offset, app = getApp();
     let owner = identity(app.globalData.user);
-    const hadKnownOwner = !!owner;
     const live = () => this.visible && read === this.read;
     const current = () => live() && (!owner || owner === identity(app.globalData.user));
     this.setData({ ready: false, loading: true, busy: false, error: '', pageError: false,
@@ -69,7 +67,6 @@ Page({
     } catch (error) {
       if (!live()) return;
       const identityChanged = owner && identity(app.globalData.user) !== owner;
-      if ((hadVerifiedContext || hadKnownOwner) && identityChanged) return;
       const retain = !reset && !identityChanged && !denied(error);
       this.context = retain ? { read, owner } : null;
       if (!retain) this.offset = 0;
@@ -77,8 +74,7 @@ Page({
         error: identityChanged ? '登录身份已变化，请重新加载' : error.message || '批次加载失败',
         ...(!retain ? { list: [], hasMore: false } : {}) });
     } finally {
-      if (live() && !((hadVerifiedContext || hadKnownOwner) && owner && identity(app.globalData.user) !== owner))
-        this.setData({ loading: false });
+      if (live()) this.setData({ loading: false });
     }
   },
   async accept(event) {

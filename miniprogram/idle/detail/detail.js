@@ -22,6 +22,14 @@ Page({
   currentDetail(sequence = this.readSequence) { const user = getApp().globalData.user; return currentVisit(this)() &&
     sequence === this.readSequence && !!this.ownerId && user?._id === this.ownerId &&
     user?.communityId === this.ownerCommunityId && this.data.item?._id === this.itemId; },
+  changedRead(sequence, user) {
+    if (!currentVisit(this)() || sequence !== this.readSequence) return true;
+    const current = getApp().globalData.user;
+    if (current?._id === user._id && current?.communityId === user.communityId) return false;
+    this.setData({ loading: false, item: null, busy: false, recovery: '', recoveryHint: '',
+      error: '登录资料已变化，请重新加载' });
+    return true;
+  },
   receiptKey(userId) { return 'idle_purchase:' + userId + ':' + this.itemId; },
   clearReceipt() {
     if (!this.receipt || !this.ownerId) return;
@@ -65,7 +73,7 @@ Page({
     this.setData({ loading: true, error: '', item: null, recovery: '', recoveryHint: '' });
     try {
       const user = await getApp().ensureSession();
-      if (!currentVisit(this)() || sequence !== this.readSequence || getApp().globalData.user?._id !== user._id) return;
+      if (this.changedRead(sequence, user)) return;
       if (this.ownerId && this.ownerId !== user._id) { this.receipt = null; this.orderId = ''; }
       this.ownerId = user._id; this.ownerCommunityId = user.communityId;
       const current = () => currentVisit(this)() && sequence === this.readSequence &&
@@ -78,8 +86,7 @@ Page({
       if (!current()) return;
       const result = await api.call('idle', 'detail', { itemId: this.itemId },
         { loading: false, silent: true, isActive: current });
-      if (!currentVisit(this)() || sequence !== this.readSequence || getApp().globalData.user?._id !== user._id ||
-          getApp().globalData.user?.communityId !== user.communityId) return;
+      if (this.changedRead(sequence, user)) return;
       const item = result.item;
       const conditionText = { new: '全新', like_new: '几乎全新', used: '有使用痕迹' }[item.condition] || item.condition;
       this.setData({ item: { ...item, timeText: display(item.createdAt), priceText: yuan(item.price), conditionText } });

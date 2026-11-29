@@ -48,7 +48,7 @@ async function main() {
   const failed = results.filter(result => !result.desired);
   console.log(JSON.stringify({ scope: 'P27 actual audit page; synthetic messages; zero cloud reads',
     controlsPassed: results.length - failed.length, boundariesFailed: failed.length, results }, null, 2));
-  assert.equal(failed.length, 2, 'reproduction baseline changed; inspect before editing decision record');
+  assert.equal(failed.length, 0, 'revoked administrators cannot retain audit messages');
 }
 
 main().catch(error => { console.error(error.stack); process.exitCode = 1; });

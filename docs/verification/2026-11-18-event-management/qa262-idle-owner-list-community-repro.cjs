@@ -56,7 +56,7 @@ async function main() {
   const failed = results.filter(result => !result.desired);
   console.log(JSON.stringify({ scope: 'P44/P45 actual pages; synthetic seller and community; zero cloud calls',
     controlsPassed: results.length - failed.length, boundariesFailed: failed.length, results }, null, 2));
-  assert.equal(failed.length, 2, 'reproduction baseline changed; inspect before editing decision record');
+  assert.equal(failed.length, 0, 'seller lists must clear the old community and stop paging');
 }
 
 main().catch(error => { console.error(error.stack); process.exitCode = 1; });

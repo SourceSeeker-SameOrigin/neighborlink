@@ -31,6 +31,20 @@ Page({
     if (this.workRequest) { this.workRequest = null; this.setData({ busy: false }); }
     if (this.reportRequest) { this.reportRequest = null; this.setData({ busy: false }); }
   },
+  changedRead(token, user, orderId) {
+    if (!this.visible || this.taskRead !== token || this.orderId !== orderId) return true;
+    const current = getApp().globalData.user;
+    if (current?._id === user._id && current?.communityId === user.communityId &&
+        current?.roles?.includes('provider')) return false;
+    this.taskRead++;
+    this.clearTaskContext();
+    this.stopLocationTimer();
+    entryDisplay.clear(this);
+    this.taskUpload = null; this.phoneRequest = null;
+    this.setData({ loading: false, uploading: false, callingResident: false,
+      photos: [], receiptPhoto: '', error: '登录资料已变化，请重新加载' });
+    return true;
+  },
   async load(options = {}) {
     // 系统拨号返回可保留原请求，主动刷新则作废旧拨号回调。
     if (options.preservePhone !== true) { this.phoneRequest = null; this.setData({ callingResident: false }); }
@@ -46,7 +60,7 @@ Page({
     this.setData({ loading: true, error: '' });
     try {
       const user = await getApp().ensureSession();
-      if (!current()) return;
+      if (this.changedRead(token, user, orderId)) return;
       userId = user && user._id;
       if (!userId) throw new Error('登录资料暂不可用，请重试');
       if (!current()) return;
@@ -62,13 +76,14 @@ Page({
       }
       const order = await api.call('order', 'detail', { orderId },
         { loading: false, silent: true, redirectOnForbidden: false, isActive: current });
+      if (this.changedRead(token, user, orderId)) return;
       if (!current() || !userId || getApp().globalData.user?._id !== userId) return;
       const entryText = order.detail && ({ password: '门锁密码（点击当天读取）', key_handover: '钥匙交接', property_keybox: '物业钥匙柜' }[order.detail.entry] || '');
       const categoryNames = { paper: '纸类', plastic: '塑料', metal: '金属', clothing: '衣物', appliance: '小家电' };
       this.setData({ order, recycleRows: order.serviceCode === 'recycle' ? order.detail.categories.map(code => ({ code, name: categoryNames[code],
         value: Object.prototype.hasOwnProperty.call(this.data.weightsTenths, code) ? String(this.data.weightsTenths[code] / 10) : '' })) : [], slotText: slotText(order.slot), goodsCap: yuan(order.pricing.goodsCap),
         pickupText: order.detail && order.detail.pickupCodes ? order.detail.pickupCodes.join('、') : '', entryText });
-      this.taskContext = { userId, orderId, read: token };
+      this.taskContext = { userId, orderId, communityId: user.communityId, read: token };
       this.setData({ taskReady: true });
       if (this.reportOutcome?.userId === userId && this.reportOutcome?.orderId === orderId) {
         const message = this.reportOutcome.message;
