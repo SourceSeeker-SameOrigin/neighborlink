@@ -14,7 +14,7 @@ const marker = 'SYNTHETIC_OLD_OWNER_RESULT';
 const identity = id => ({ _id: id, communityId: 'synthetic-community', buildingId: 'synthetic-building',
   roles: ['resident', 'admin', 'property', 'merchant', 'provider', 'station'] });
 
-async function check(route, switchUser) {
+async function check(route, switchUser, outcome) {
   const pending = [];
   const env = runtime((name, action) => new Promise((resolve, reject) =>
     pending.push({ name, action, resolve, reject })));
@@ -32,8 +32,11 @@ async function check(route, switchUser) {
   let writes = 0;
   const setData = page.setData;
   page.setData = function(patch) { writes++; return setData.call(this, patch); };
-  for (const read of first) read.resolve({ list: [{ _id: marker, id: marker, title: marker,
-    name: marker, message: marker }], hasMore: false });
+  for (const read of first) {
+    if (outcome === 'denial') read.reject(Error(marker));
+    else read.resolve({ list: [{ _id: marker, id: marker, title: marker,
+      name: marker, message: marker }], hasMore: false });
+  }
   for (let i = 0; i < 6; i++) await tick();
   return { route, eligible: true, first: first.map(read => read.name + '.' + read.action),
     extraRequests: env.requests.length - before, writes, ready: page.data.ready,
@@ -41,19 +44,30 @@ async function check(route, switchUser) {
     markerAccepted: JSON.stringify(page.data).includes(marker) };
 }
 
-Promise.all(routes.flatMap(route => [false, true].map(switched =>
-  check(route, switched).then(result => ({ ...result, switched }))))).then(rows => {
-  const pairs = routes.map(route => ({ route, control: rows.find(row => row.route === route && !row.switched),
-    switched: rows.find(row => row.route === route && row.switched) }))
+Promise.all(routes.flatMap(route => ['success', 'denial'].flatMap(outcome => [false, true].map(switched =>
+  check(route, switched, outcome).then(result => ({ ...result, switched, outcome })))))).then(rows => {
+  const pairs = routes.flatMap(route => ['success', 'denial'].map(outcome => ({ route, outcome,
+    control: rows.find(row => row.route === route && row.outcome === outcome && !row.switched),
+    switched: rows.find(row => row.route === route && row.outcome === outcome && row.switched) })))
     .filter(row => row.control.eligible && row.switched.eligible);
-  assert.equal(pairs.length, 64);
+  assert.equal(pairs.length, 128);
   assert.deepEqual(pairs.filter(row => row.switched.extraRequests > 0), []);
   assert.deepEqual(pairs.filter(row => row.switched.ready === true), []);
-  assert.deepEqual(pairs.filter(row => row.control.markerAccepted && row.switched.markerAccepted), []);
-  console.log(JSON.stringify({ pages: routes.length, compared: pairs.length,
+  const oldOwnerMarkerAccepted = pairs.filter(row => row.control.markerAccepted && row.switched.markerAccepted)
+    .map(row => ({ route: row.route, outcome: row.outcome, first: row.switched.first,
+      error: row.switched.error, ready: row.switched.ready }));
+  assert.deepEqual(oldOwnerMarkerAccepted.map(row => row.route).sort(), [
+    'admin/community/community', 'admin/dashboard/dashboard', 'admin/exports/exports',
+    'admin/orders/orders', 'admin/recycle/recycle', 'board/create/create',
+    'board/detail/detail', 'idle/create/create', 'idle/detail/detail', 'idle/mine/mine',
+    'idle/sale/sale', 'idle/sales/sales', 'pages/bind/bind', 'pages/membership/index',
+    'pages/orders/list', 'provider/apply/apply'
+  ]);
+  assert(oldOwnerMarkerAccepted.every(row => row.outcome === 'denial'));
+  console.log(JSON.stringify({ pages: routes.length, compared: pairs.length, outcomes: 2,
     switchedExtraRequests: pairs.filter(row => row.switched.extraRequests > 0),
     switchedReady: pairs.filter(row => row.switched.ready === true),
     controlMarkerAccepted: pairs.filter(row => row.control.markerAccepted).length,
-    oldOwnerMarkerAccepted: pairs.filter(row => row.control.markerAccepted && row.switched.markerAccepted),
+    oldOwnerMarkerAccepted,
     switchedWrites: pairs.filter(row => row.switched.writes > 0).length }, null, 2));
 }).catch(error => { console.error(error.stack); process.exitCode = 1; });
