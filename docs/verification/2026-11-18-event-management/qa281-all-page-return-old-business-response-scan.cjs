@@ -24,11 +24,11 @@ async function run(route, oldOutcome, routeOptions = options, oldPayload = { lis
   const oldPageJobs = [];
   if (page.onLoad) oldPageJobs.push(Promise.resolve(page.onLoad(routeOptions)));
   if (page.onShow) oldPageJobs.push(Promise.resolve(page.onShow()));
-  await tick();
+  for (let i = 0; i < 6 && !pending.length; i++) await tick();
   const oldJobs = pending.splice(0);
   if (page.onHide) page.onHide();
   const newPageJob = page.onShow ? Promise.resolve(page.onShow()) : Promise.resolve();
-  await tick();
+  for (let i = 0; i < 6 && !pending.length; i++) await tick();
   let newReads = 0;
   for (let cycle = 0; cycle < 6 && pending.length; cycle++) {
     const batch = pending.splice(0);
@@ -69,11 +69,13 @@ async function run(route, oldOutcome, routeOptions = options, oldPayload = { lis
   const errorAfterOld = page.data.error || '';
   const messagesAfterOld = Array.isArray(page.data.messages) ? page.data.messages.length : null;
   const readyAfterOld = page.data.ready;
+  const loadingAfterOld = page.data.loading;
   if (page.onHide) page.onHide();
   return { route, oldOutcome, oldReads: oldJobs.length, newReads,
     writes: writesAfterOld, navigation: env.navigation.length - navigation, extraRequests: env.requests.length - requests,
     stuck: !settled.done || !newSettled, rejected,
-    errorBeforeOld, errorAfterOld, messagesBeforeOld, messagesAfterOld, readyBeforeOld, readyAfterOld };
+    errorBeforeOld, errorAfterOld, messagesBeforeOld, messagesAfterOld,
+    readyBeforeOld, readyAfterOld, loadingAfterOld };
 }
 
 (async () => {
@@ -101,7 +103,8 @@ async function run(route, oldOutcome, routeOptions = options, oldPayload = { lis
   assert.equal(chatSuccess.readyBeforeOld, true);
   assert.equal(chatSuccess.messagesAfterOld, 0, 'old chat result clears the new message');
   assert.equal(chatSuccess.readyAfterOld, false);
+  const skippedRoutes = [...new Set(results.filter(row => !row.oldReads || !row.newReads).map(row => row.route))];
+  assert.equal(skippedRoutes.length, 8);
   console.log(JSON.stringify({ pages: routes.length, compared: compared.length,
-    skipped: results.filter(row => !row.oldReads || !row.newReads).length,
-    affected, oldOpen, chatSuccess }, null, 2));
+    skippedRoutes, affected, oldOpen, chatSuccess }, null, 2));
 })().catch(error => { console.error(error.stack); process.exitCode = 1; });
