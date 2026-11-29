@@ -1420,3 +1420,7 @@ P62实际页面onLoad在北京时间刚跨月的两个固定时刻运行：北�
 QA270 从 `app.json` 枚举 69 页：空路由参数下 55 页调用会话；其余 12 个业务详情页传入合成编号后也调用会话，另 2 页为公开法律文本。67 个会话页面分别注入首次登录失败、离页后迟到登录失败及离页后迟到登录成功：失败场景结束加载并给出错误或导航，两种迟到结果均不写已隐藏页面，后续业务接口 0 次。复跑 `verification/2026-11-18-event-management/qa270-all-page-session-boundaries.cjs`。该脚本不覆盖可见页登录成功、原生控件或视觉。
 
 QA271 使用活动管理 P50 实际页面与合成管理员、物业、商家测 13 项：正常读取 3 项通过；首次会话、目录和活动列表迟到时换人，3 项持续加载且无错误；首次会话或目录读取期间撤销管理员角色，旧结果仍继续读取并显示可操作状态；加载成功后撤权，旧列表仍发取消、创建和下一页读取；物业同账号切换所属小区后，A 页仍发取消，A 页旧创建组装成 B 小区请求，合计 10 项未通过。请求均被本地拦截，真实云端影响未知。推荐修复见 `verification/2026-11-18-event-management/pending-decisions-after-qa269-20261129.md`；按用户要求留待统一决策，本轮未改 P50 生产代码。复跑 `verification/2026-11-18-event-management/qa271-event-manage-session-repro.cjs` 的退出码 0 只代表缺口稳定复现。
+
+## QA272 全页首次身份变化扫描与喂宠清单专项（2026-11-29）
+
+实际 69 页在合成旧 A 会话迟到、当前已切 B 的情况下，67 个需登录页面均未继续发云业务请求；P50 与 P52 两页停在加载态。P52 实际页专项正常 1/1，首次会话和清单读取迟到换人 2/2 复现 `loading=true`、无错误、无清单；同账号服务员资格撤销后旧“登记未完成”仍发请求，合计 3 项未通过。均为合成身份和截获接口；服务端仍核对资格及指派，真实服务员影响未知。修复方案在 `verification/2026-11-18-event-management/pending-decisions-after-qa269-20261129.md`，按用户要求留待统一决策；生产页未改。复跑 `verification/2026-11-18-event-management/qa272-all-page-first-session-owner-scan.cjs` 和 `verification/2026-11-18-event-management/qa272-pet-work-first-session-repro.cjs`。
