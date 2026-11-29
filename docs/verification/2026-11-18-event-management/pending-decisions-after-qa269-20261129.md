@@ -33,3 +33,5 @@ QA281 复跑：`node docs/verification/2026-11-18-event-management/qa281-all-pag
 QA282 复跑：`node docs/verification/2026-11-18-event-management/qa282-form-return-during-inflight-repro.cjs`。脚本退出 0 表示 P13/P43 返回后持续加载以及 P40 接纳旧目录结果，均由实际页面和合成接口稳定复现；不代表已修复或真机通过。
 
 QA283 全页分诊：`node docs/verification/2026-11-18-event-management/qa283-all-page-return-during-inflight-scan.cjs`。69 页中 64 页有可比较的在途业务读取和返回入口，61 页返回后发起新读取；未发新读取的恰为 QA282 已记录的 P13、P40、P43。此脚本仅比较返回后的请求数量，不替代各页业务结果或界面验收。已批准的 QA45 同页重试回归另外复跑 15/15，不能将它计作 QA282 已修复。
+
+QA284 全页分诊：`node docs/verification/2026-11-18-event-management/qa284-all-page-visible-identity-change-scan.cjs`。64 页有可比较的在途业务读取；读取尚未返回时由合成身份 A 换成 B，64 页均未再发后续业务请求或把页面标记为就绪。使用通用标记结果的对照中，40 页会在同人情况下接纳标记，换人后这 40 页均未接纳旧标记。其余 24 页的结果结构不适合该通用标记，不能据此推断具体业务字段或真机权限已通过。
