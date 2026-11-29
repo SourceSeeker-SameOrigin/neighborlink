@@ -24,16 +24,16 @@ function setup(route, ensureSession) {
   return { env, page, sessions: () => sessions, writes: () => writes };
 }
 
-function start(page) {
+function start(page, options = {}) {
   const jobs = [];
-  if (page.onLoad) jobs.push(Promise.resolve(page.onLoad({})));
+  if (page.onLoad) jobs.push(Promise.resolve(page.onLoad(options)));
   if (page.onShow) jobs.push(Promise.resolve(page.onShow()));
   return Promise.allSettled(jobs);
 }
 
-async function immediateFailure(route) {
+async function immediateFailure(route, options = {}) {
   const test = setup(route, async () => { throw Error('合成会话失败'); });
-  const outcomes = await start(test.page);
+  const outcomes = await start(test.page, options);
   await flush();
   assert(outcomes.every(result => result.status === 'fulfilled'), `${route}: uncaught session failure`);
   if (!test.sessions()) return false;
@@ -47,11 +47,11 @@ async function immediateFailure(route) {
   return true;
 }
 
-async function lateFailureAfterHide(route) {
+async function lateFailureAfterHide(route, options = {}) {
   let rejectSession;
   const pending = new Promise((_, reject) => { rejectSession = reject; });
   const test = setup(route, () => pending);
-  const settled = start(test.page);
+  const settled = start(test.page, options);
   await flush();
   if (!test.sessions()) { await settled; return false; }
   if (test.page.onHide) test.page.onHide();
@@ -67,14 +67,31 @@ async function lateFailureAfterHide(route) {
 
 (async () => {
   let sessionPages = 0, hiddenPages = 0;
+  const skippedRoutes = [];
   for (const route of routes) {
     if (await immediateFailure(route)) sessionPages++;
+    else skippedRoutes.push(route);
     if (await lateFailureAfterHide(route)) hiddenPages++;
   }
   assert.equal(routes.length, 69);
   assert.equal(sessionPages, 55);
   assert.equal(hiddenPages, 55);
+  assert.equal(skippedRoutes.length, 14);
+  const detailRoutes = skippedRoutes.filter(route => !route.startsWith('pages/legal/'));
+  let detailSessionPages = 0, detailHiddenPages = 0;
+  const detailSkippedRoutes = [];
+  const detailOptions = { id: 'synthetic-id', merchantId: 'synthetic-merchant', serviceId: 'synthetic-service' };
+  for (const route of detailRoutes) {
+    if (await immediateFailure(route, detailOptions)) detailSessionPages++;
+    else detailSkippedRoutes.push(route);
+    if (await lateFailureAfterHide(route, detailOptions)) detailHiddenPages++;
+  }
+  assert.equal(detailRoutes.length, 12);
+  assert.equal(detailSessionPages, 12);
+  assert.equal(detailHiddenPages, 12);
+  assert.deepEqual(detailSkippedRoutes, []);
   console.log(JSON.stringify({ pages: routes.length, sessionPages, hiddenPages,
+    detailSessionPages, detailHiddenPages, publicLegalRoutes: skippedRoutes.length - detailRoutes.length,
     failedBoundaries: 0, cloudCalls: 0,
     scope: 'isolated login rejection and hidden late response; no successful login or visual acceptance' }, null, 2));
 })().catch(error => { console.error(error.stack); process.exitCode = 1; });
