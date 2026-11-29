@@ -1087,3 +1087,7 @@ QA235–QA252 共 18 个待决复现脚本在当前分支逐一重跑，均退�
 ## QA276 停用服务员仍可读原喂宠记录与媒体（2026-11-29，待统一决策）
 
 实际 `pet.listVisits` 接合成进行中订单、服务员档案及照片：获批与停用的原指派服务员各可读 1 条记录并取得 1 个临时链接；本人住户可读，无关住户被拒且不签链接。上门写入与密码读取另行复核档案资格，读取入口没有同样的状态核验。是否允许停用人员查看历史记录需要用户统一决定，推荐停用后不再签发新链接；推荐方案与不同选择见待决台账。复跑 `node docs/verification/2026-11-18-event-management/qa276-suspended-provider-pet-media-repro.cjs`；本轮没有真实云调用、照片或资金操作，线上影响未知。
+
+## QA277 服务员工作台驿站入口误用住户小区开关（2026-11-29，待统一决策）
+
+实际 `provider.apply` 允许申请服务小区与本人居住小区不同。P14 工作台却按居住小区的 `stationDelivery` 开关显示配送入口：合成两区一开一关的双向对照分别出现漏显和误显；同一隔离数据库中实际 `station.providerHall` 按服务小区分别允许和返回 `E_FEATURE_OFF`。为单独测此入口，临时在页面合成账号中加入 `provider` 角色以绕过 QA275 已登记的入口阻塞，不能据此认定真实审核会加该角色。推荐由既有 `provider.myStatus` 返回按服务小区计算的有效开关，前端按结果展示；用户最后统一决策前不改业务代码。复跑 `node docs/verification/2026-11-18-event-management/qa277-provider-workbench-service-community-repro.cjs`。本轮没有开发云调用、批次或费用。
