@@ -87,14 +87,53 @@ async function runRevokedAfterLoad(operation) {
   return observed;
 }
 
+async function runCommunityChangedAfterLoad(operation) {
+  let createdInput;
+  const env = runtime((name, action, input) => {
+    if (name === 'catalog' && action === 'getCommunity') return { _id: input.communityId, name: '合成小区' };
+    if (name === 'event' && action === 'adminList') return {
+      list: [{ _id: 'activity-a', status: 'published', title: 'A 小区活动' }], hasMore: false
+    };
+    if (name === 'event' && action === 'cancelEvent') return {};
+    if (name === 'event' && action === 'create') {
+      createdInput = input;
+      return { eventId: 'activity-new', status: 'draft', reviewRequired: true };
+    }
+    if (name === 'event' && action === 'lookupCreation')
+      return { eventId: 'activity-new', status: 'draft', reviewRequired: true };
+    throw Error('unexpected API: ' + name + '.' + action);
+  });
+  const first = organizer('same', 'property');
+  env.app.globalData.user = first;
+  env.app.ensureSession = async () => env.app.globalData.user;
+  const page = env.instance('miniprogram/events/manage/manage.js');
+  await page.onShow();
+  assert.equal(page.data.ready, true);
+  assert.equal(page.data.communityId, 'community-a');
+  env.app.globalData.user = { ...first, communityId: 'community-b' };
+  if (operation === 'cancel') await page.action('cancelEvent', 'activity-a');
+  else {
+    page.setData({ title: 'A 小区待提交活动', desc: '仅用于隔离检查', location: '合成场地',
+      startDate: '2026-12-30', endDate: '2026-12-31', deadlineDate: '2026-12-29' });
+    await page.createActivity();
+  }
+  const requests = env.requests.map(request => request[0] + '.' + request[1]);
+  const observed = { phase: 'community-changed-' + operation, requests,
+    createdCommunityIds: createdInput?.communityIds, desired: requests.length === 2 &&
+      !page.data.ready && /小区.*变化|身份.*变化/.test(page.data.error) };
+  page.onHide();
+  return observed;
+}
+
 (async () => {
   const results = [];
   for (const phase of ['normal', 'normal-property', 'normal-merchant', 'first-session', 'first-role', 'late-directory', 'late-role', 'late-activities'])
     results.push(await run(phase));
   for (const operation of ['cancel', 'next-page', 'create']) results.push(await runRevokedAfterLoad(operation));
+  for (const operation of ['cancel', 'create']) results.push(await runCommunityChangedAfterLoad(operation));
   const failed = results.filter(result => !result.desired);
-  assert.equal(results.length, 11);
-  assert.equal(failed.length, 8, 'record the eight current identity and role race gaps');
+  assert.equal(results.length, 13);
+  assert.equal(failed.length, 10, 'record the ten current identity, role, and scope race gaps');
   console.log(JSON.stringify({ scope: 'P50 actual page; synthetic administrators and organizers; no cloud calls',
     controlsPassed: 3, boundariesFailed: failed.length, failed }, null, 2));
 })().catch(error => { console.error(error.stack); process.exitCode = 1; });
