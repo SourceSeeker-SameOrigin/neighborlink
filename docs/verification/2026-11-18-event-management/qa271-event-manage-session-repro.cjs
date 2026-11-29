@@ -22,13 +22,13 @@ async function run(phase) {
     throw Error('unexpected API: ' + name + '.' + action);
   });
   const first = admin('a'), second = admin('b');
-  env.app.globalData.user = phase === 'first-session' ? null : first;
-  env.app.ensureSession = phase === 'first-session'
+  env.app.globalData.user = phase === 'first-session' || phase === 'first-role' ? null : first;
+  env.app.ensureSession = phase === 'first-session' || phase === 'first-role'
     ? () => new Promise(resolve => { resolveSession = resolve; }) : async () => first;
   const page = env.instance('miniprogram/events/manage/manage.js');
   const pending = page.onShow();
-  if (phase === 'first-session') {
-    env.app.globalData.user = second;
+  if (phase === 'first-session' || phase === 'first-role') {
+    env.app.globalData.user = phase === 'first-role' ? { ...first, roles: ['resident'] } : second;
     resolveSession(first);
   } else if (phase === 'late-directory' || phase === 'late-activities' || phase === 'late-role') {
     const finish = () => phase === 'late-activities' ? finishActivities : finishDirectory;
@@ -45,7 +45,7 @@ async function run(phase) {
     ? !observed.loading && observed.ready && !observed.error && observed.requests.length === 2
     : !observed.loading && !observed.ready && !observed.list &&
       /登录.*变化|身份.*变化/.test(observed.error) &&
-      observed.requests.length === (phase === 'first-session' ? 0 :
+      observed.requests.length === (phase === 'first-session' || phase === 'first-role' ? 0 :
         phase === 'late-directory' || phase === 'late-role' ? 1 : 2);
   page.onHide();
   return { ...observed, desired };
@@ -53,11 +53,11 @@ async function run(phase) {
 
 (async () => {
   const results = [];
-  for (const phase of ['normal', 'first-session', 'late-directory', 'late-role', 'late-activities'])
+  for (const phase of ['normal', 'first-session', 'first-role', 'late-directory', 'late-role', 'late-activities'])
     results.push(await run(phase));
   const failed = results.filter(result => !result.desired);
-  assert.equal(results.length, 5);
-  assert.equal(failed.length, 4, 'record the four current identity and role race gaps');
+  assert.equal(results.length, 6);
+  assert.equal(failed.length, 5, 'record the five current identity and role race gaps');
   console.log(JSON.stringify({ scope: 'P50 actual page; synthetic administrators; no cloud calls',
     controlsPassed: 1, boundariesFailed: failed.length, failed }, null, 2));
 })().catch(error => { console.error(error.stack); process.exitCode = 1; });
