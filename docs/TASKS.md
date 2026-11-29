@@ -1064,4 +1064,4 @@ QA235–QA252 共 18 个待决复现脚本在当前分支逐一重跑，均退�
 
 ## QA271 P50 活动管理首次会话及撤权竞态（2026-11-29，待统一决策）
 
-实际活动管理页和合成管理员测 5 项：正常读取 1 项通过；首次会话换人、目录或活动结果迟到换人均留下加载态且无错误；目录读取期间撤销同账号管理员角色仍发一次活动列表请求并显示可操作状态。请求已本地拦截，服务端仍独立鉴权，真实影响未知。推荐方案与 5W2H 见 `docs/verification/2026-11-18-event-management/pending-decisions-after-qa269-20261129.md`，本轮尚未修改 P50。复跑 `node docs/verification/2026-11-18-event-management/qa271-event-manage-session-repro.cjs`；退出 0 只代表 4 项缺口稳定复现。
+实际活动管理页和合成管理员测 6 项：正常读取 1 项通过；首次会话换人、目录或活动结果迟到换人均留下加载态且无错误；首次会话或目录读取期间撤销同账号管理员角色，旧结果仍继续读取并显示可操作状态。请求已本地拦截，服务端仍独立鉴权，真实影响未知。推荐方案与 5W2H 见 `docs/verification/2026-11-18-event-management/pending-decisions-after-qa269-20261129.md`，本轮尚未修改 P50。复跑 `node docs/verification/2026-11-18-event-management/qa271-event-manage-session-repro.cjs`；退出 0 只代表 5 项缺口稳定复现。

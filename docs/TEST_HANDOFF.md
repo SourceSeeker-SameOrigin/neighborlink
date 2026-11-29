@@ -1419,4 +1419,4 @@ P62实际页面onLoad在北京时间刚跨月的两个固定时刻运行：北�
 
 QA270 从 `app.json` 枚举 69 页，对实际调用会话的 55 页分别注入首次登录失败和离页后迟到登录失败：55/55 均结束加载并给出错误或导航，迟到失败不写已隐藏页面，后续业务接口 0 次。复跑 `verification/2026-11-18-event-management/qa270-all-page-session-boundaries.cjs`。该脚本不覆盖成功登录、原生控件或视觉。
 
-QA271 使用活动管理 P50 实际页面与两名合成管理员测 5 项：正常读取 1 项通过；首次会话、目录和活动列表迟到时换人，3 项持续加载且无错误；目录读取期间撤销管理员角色，旧结果仍继续请求活动列表并显示可操作状态，1 项未通过。接口均被本地拦截，真实云端影响未知。推荐修复见 `verification/2026-11-18-event-management/pending-decisions-after-qa269-20261129.md`；按用户要求留待统一决策，本轮未改 P50 生产代码。复跑 `verification/2026-11-18-event-management/qa271-event-manage-session-repro.cjs` 的退出码 0 只代表缺口稳定复现。
+QA271 使用活动管理 P50 实际页面与两名合成管理员测 6 项：正常读取 1 项通过；首次会话、目录和活动列表迟到时换人，3 项持续加载且无错误；首次会话或目录读取期间撤销管理员角色，旧结果仍继续读取并显示可操作状态，2 项未通过。接口均被本地拦截，真实云端影响未知。推荐修复见 `verification/2026-11-18-event-management/pending-decisions-after-qa269-20261129.md`；按用户要求留待统一决策，本轮未改 P50 生产代码。复跑 `verification/2026-11-18-event-management/qa271-event-manage-session-repro.cjs` 的退出码 0 只代表缺口稳定复现。
