@@ -1412,3 +1412,5 @@ P62实际页面onLoad在北京时间刚跨月的两个固定时刻运行：北�
 本轮没有云端业务调用或体验版切换。真实双账号、原生组件及 69 页完整业务闭环仍按 `product/PAGE_ACCEPTANCE.md` 的待确认状态逐页验收；本地正向回归不能替代手机或云端证据。
 
 同轮复跑 `verification/2026-11-09-all-pages/scan.cjs`：69 页、207 个异常加载场景，静态引用缺失 0、未捕获异常 0、未处理拒绝 0。结果更新于 `verification/2026-11-09-all-pages/scan.json`。该扫描只覆盖隔离 VM 的静态引用和失败路径，不检验真实成功流程、云端或视觉；69 页用户签收栏仍全部为“待确认”。
+
+关联旧诊断脚本对照中，`merchant-workbench-boundaries.cjs`、`merchant-service-boundaries.cjs`、`merchant-order-boundaries.cjs`、`provider-income-poster-boundaries.cjs`、`station-workbench-boundaries.cjs`、`station-worker-boundaries.cjs`、`station-batch-boundaries.cjs` 尚不能用作本轮通过证据：其夹具使用无商家／服务员角色的住户身份，或断言换人后界面一次也不能写入；新要求会清旧资料并写入明确错误与重试。相关新边界由 QA235–QA269 的正向脚本验证，旧脚本需逐项更新夹具及断言后再纳入统一门禁。其余本轮抽查的旧诊断脚本通过。不能据这 7 个旧脚本的失败直接推定真实业务回归，也不能忽略其尚未完成的迁移。
