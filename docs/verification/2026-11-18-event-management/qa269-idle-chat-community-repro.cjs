@@ -78,6 +78,9 @@ async function main() {
   idle.data.users[0].communityId = 'community-b';
   const idleAfterSwitch = await idle.call('chat', 'pull', { conversationId: 'idle-conversation' });
   assert.equal(idleAfterSwitch.code, 'E_FORBIDDEN');
+  const idleSendAfterSwitch = await idle.call('chat', 'send', { conversationId: 'idle-conversation',
+    type: 'text', content: 'synthetic reply' });
+  assert.equal(idleSendAfterSwitch.code, 'E_FORBIDDEN');
 
   const order = fixture({ global: true, local: true, records: { communities,
     orders: [{ _id: 'order', kind: 'service', communityId: 'community-a',
@@ -88,7 +91,8 @@ async function main() {
   const orderAfterSwitch = await order.call('chat', 'pull', { conversationId: 'order-conversation' });
   assert.equal(orderAfterSwitch.ok, true);
   console.log(JSON.stringify({ scope: 'P35 and actual chat.pull; synthetic records only', results, image,
-    backend: { idleAfterSwitch: idleAfterSwitch.code, orderAfterSwitch: orderAfterSwitch.ok,
+    backend: { idleAfterSwitch: idleAfterSwitch.code, idleSendAfterSwitch: idleSendAfterSwitch.code,
+      orderAfterSwitch: orderAfterSwitch.ok,
       writes: idle.writes.length + order.writes.length } }, null, 2));
 }
 
