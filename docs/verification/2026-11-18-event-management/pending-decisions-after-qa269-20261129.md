@@ -31,3 +31,5 @@ QA280 复跑：`node docs/verification/2026-11-18-event-management/qa280-merchan
 QA281 复跑：`node docs/verification/2026-11-18-event-management/qa281-all-page-return-old-business-response-scan.cjs`。脚本退出 0 表示 122 个可比较场景中 P35 旧成功清掉新状态稳定复现；其余 60 页的本轮合成拒绝对照无旧结果写入，不代表真实聊天或完整视觉验收。
 
 QA282 复跑：`node docs/verification/2026-11-18-event-management/qa282-form-return-during-inflight-repro.cjs`。脚本退出 0 表示 P13/P43 返回后持续加载以及 P40 接纳旧目录结果，均由实际页面和合成接口稳定复现；不代表已修复或真机通过。
+
+QA283 全页分诊：`node docs/verification/2026-11-18-event-management/qa283-all-page-return-during-inflight-scan.cjs`。69 页中 64 页有可比较的在途业务读取和返回入口，61 页返回后发起新读取；未发新读取的恰为 QA282 已记录的 P13、P40、P43。此脚本仅比较返回后的请求数量，不替代各页业务结果或界面验收。已批准的 QA45 同页重试回归另外复跑 15/15，不能将它计作 QA282 已修复。
