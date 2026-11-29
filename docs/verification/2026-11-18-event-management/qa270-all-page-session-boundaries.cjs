@@ -1,0 +1,80 @@
+// Run from repository root. Actual page lifecycle code with a synthetic login failure.
+// No developer-cloud requests, business writes, native UI, or visual acceptance.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { runtime } = require('../2026-11-09-remediation/page-fixture.cjs');
+
+const app = JSON.parse(fs.readFileSync('miniprogram/app.json', 'utf8'));
+const routes = [...app.pages, ...app.subPackages.flatMap(pkg =>
+  pkg.pages.map(route => pkg.root + '/' + route))];
+const flush = async () => { await new Promise(setImmediate); await new Promise(setImmediate); };
+const nativeStubs = { setNavigationBarTitle() {}, stopPullDownRefresh() {},
+  removeTabBarBadge() {}, setTabBarBadge() {} };
+
+function setup(route, ensureSession) {
+  const env = runtime(async () => { throw Error('unexpected cloud call'); });
+  env.app.globalData.user = null;
+  let sessions = 0;
+  env.app.ensureSession = () => { sessions++; return ensureSession(); };
+  Object.assign(env.wx, nativeStubs);
+  const page = env.instance('miniprogram/' + route + '.js');
+  let writes = 0;
+  const setData = page.setData.bind(page);
+  page.setData = patch => { writes++; setData(patch); };
+  return { env, page, sessions: () => sessions, writes: () => writes };
+}
+
+function start(page) {
+  const jobs = [];
+  if (page.onLoad) jobs.push(Promise.resolve(page.onLoad({})));
+  if (page.onShow) jobs.push(Promise.resolve(page.onShow()));
+  return Promise.allSettled(jobs);
+}
+
+async function immediateFailure(route) {
+  const test = setup(route, async () => { throw Error('合成会话失败'); });
+  const outcomes = await start(test.page);
+  await flush();
+  assert(outcomes.every(result => result.status === 'fulfilled'), `${route}: uncaught session failure`);
+  if (!test.sessions()) return false;
+  const data = test.page.data;
+  const errors = Object.entries(data).filter(([key, value]) =>
+    /error/i.test(key) && typeof value === 'string' && value).map(([, value]) => value);
+  assert.notEqual(data.loading, true, `${route}: loading did not finish`);
+  assert(errors.length || test.env.navigation.length, `${route}: no error or navigation`);
+  assert.equal(test.env.requests.length, 0, `${route}: cloud call after failed session`);
+  if (test.page.onHide) test.page.onHide();
+  return true;
+}
+
+async function lateFailureAfterHide(route) {
+  let rejectSession;
+  const pending = new Promise((_, reject) => { rejectSession = reject; });
+  const test = setup(route, () => pending);
+  const settled = start(test.page);
+  await flush();
+  if (!test.sessions()) { await settled; return false; }
+  if (test.page.onHide) test.page.onHide();
+  const before = test.writes();
+  rejectSession(Error('合成迟到会话失败'));
+  const outcomes = await settled;
+  await flush();
+  assert(outcomes.every(result => result.status === 'fulfilled'), `${route}: uncaught late failure`);
+  assert.equal(test.writes(), before, `${route}: late failure changed hidden page`);
+  assert.equal(test.env.requests.length, 0, `${route}: cloud call after late failed session`);
+  return true;
+}
+
+(async () => {
+  let sessionPages = 0, hiddenPages = 0;
+  for (const route of routes) {
+    if (await immediateFailure(route)) sessionPages++;
+    if (await lateFailureAfterHide(route)) hiddenPages++;
+  }
+  assert.equal(routes.length, 69);
+  assert.equal(sessionPages, 55);
+  assert.equal(hiddenPages, 55);
+  console.log(JSON.stringify({ pages: routes.length, sessionPages, hiddenPages,
+    failedBoundaries: 0, cloudCalls: 0,
+    scope: 'isolated login rejection and hidden late response; no successful login or visual acceptance' }, null, 2));
+})().catch(error => { console.error(error.stack); process.exitCode = 1; });

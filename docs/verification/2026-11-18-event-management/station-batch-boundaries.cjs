@@ -65,7 +65,12 @@ async function run() {
     s.reads[0].resolve({ ...batch(), revision: 'old' }); await a; e.revision = s.page.data.batch?.revision; assert.equal(e.revision, 'new'); });
   for (const kind of ['hide', 'unload', 'user', 'batch']) await check('late-read-' + kind, async e => {
     const s = await setup(); s.state.deferRead = true; const job = s.page.load(); await tick(); await boundary(s, kind); const before = s.writes.length;
-    s.reads[0].resolve(batch()); await job; e.uiWrites = s.writes.length - before; assert.equal(e.uiWrites, 0);
+    s.reads[0].resolve(batch()); await job; e.uiWrites = s.writes.length - before;
+    if (kind === 'user') {
+      assert.equal(s.page.data.batch, null);
+      assert.equal(s.page.data.loading, false);
+      assert.match(s.page.data.error, /登录身份已变化/);
+    } else assert.equal(e.uiWrites, 0);
   });
   for (const kind of ['hide', 'unload', 'user', 'batch', 'denied']) await check('old-start-' + kind, async e => {
     const s = await setup(); s.page.data.batch.startedAt = null;

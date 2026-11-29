@@ -12,6 +12,8 @@ const merchant = id => ({ _id: id, name: `合成商家${id}`, status: 'approved'
 function setup() {
   const pending = [];
   const env = runtime(async () => { const d = deferred(); pending.push(d); return d.promise; });
+  env.app.globalData.user = { _id: 'fixture', roles: ['merchant'],
+    merchantId: 'merchant-fixture', communityId: 'community-fixture' };
   const page = env.instance(PAGE);
   // Start in a visible page, as after the framework's onShow callback.
   page.visible = true;
@@ -121,7 +123,8 @@ async function run() {
   await check('首次身份初始化成功后正常读取', async () => {
     const s = setup(); s.env.app.globalData.user = null;
     s.env.app.ensureSession = async () => {
-      s.env.app.globalData.user = { _id: 'fixture-new' }; return s.env.app.globalData.user;
+      s.env.app.globalData.user = { _id: 'fixture-new', roles: ['merchant'],
+        merchantId: 'merchant-new', communityId: 'community-new' }; return s.env.app.globalData.user;
     };
     const job = s.page.onShow(); await tick();
     s.pending[0].resolve({ merchant: merchant('new') }); await job;
@@ -149,7 +152,8 @@ async function run() {
   });
   await check('换人返回成功无申请不显示原商家', async () => {
     const s = setup(); s.page.data.merchant = merchant('A'); s.page.onHide();
-    s.env.app.globalData.user = { _id: 'fixture-B' };
+    s.env.app.globalData.user = { _id: 'fixture-B', roles: ['merchant'],
+      merchantId: 'merchant-B', communityId: 'community-B' };
     const job = s.page.onShow(); await tick();
     assert.equal(s.page.data.loading, true);
     s.pending[0].resolve({ merchant: null }); await job;

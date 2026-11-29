@@ -192,7 +192,13 @@ const writes = (f, action) => f.env.requests.filter(r => r[1] === action).length
     await f.page.onShow(); const op = f.page.more(); await flush(); await boundary(f, boundaryName);
     const before = JSON.stringify(f.page.data);
     wait.resolve({ list: [order('old-second')], hasMore: false }); await op;
-    record({ unchanged: JSON.stringify(f.page.data) === before }); assert.equal(JSON.stringify(f.page.data), before);
+    record({ unchanged: JSON.stringify(f.page.data) === before, rows: f.page.data.list.length,
+      error: f.page.data.error });
+    if (boundaryName === 'user') {
+      assert.equal(f.page.data.list.length, 0);
+      assert.equal(f.page.data.loading, false);
+      assert.match(f.page.data.error, /登录资料已变化/);
+    } else assert.equal(JSON.stringify(f.page.data), before);
   });
   for (const type of ['invalid-status', 'disabled', 'unknown-order', 'invalid-action']) await check('entry-rejects-' + type, async record => {
     const f = fixture('completed'); await f.page.onShow();
