@@ -70,3 +70,5 @@ QA300 客服电话对照：`node docs/verification/2026-11-18-event-management/q
 QA301 复跑：`node docs/verification/2026-11-18-event-management/qa301-provider-apply-return-during-submit-repro.cjs`。P13 正常提交 1 项通过；离页后旧提交成功／失败、先返回／后返回共 4 项均保留 busy，返回及手动读取被拦，未新增申请状态读取。合成响应和本地拦截不能证明云端发生过重复申请。
 
 QA302 复跑：`node docs/verification/2026-11-18-event-management/qa302-export-role-change-repro.cjs`。P32 同一账号在导出响应前撤权后合成链接仍被下载和打开；下载期间撤权后仍打开。正常管理员对照通过，离页对照阻止下载。没有调用开发云、生成或打开真实文件。
+
+P10→P11/P12 模拟器对照：在当前 `neighborlink` 微信开发者工具的 iPhone 6/7/8 预设中，实际从“我的”页分别点开隐私政策和服务协议，页面路径回读为 `pages/legal/privacy`、`pages/legal/terms`，正文可读取；两次左上角返回均回到 `pages/me/me`。这只验证已登录、正常加载的一种设备预设，不能替代 QA299 的登录／目录失败入口，也不计作四宽或真机通过。
