@@ -13,6 +13,7 @@ const tick = async () => { for (let i = 0; i < 20; i++) await Promise.resolve();
 async function run(change) {
   const pending = deferred();
   let exportCalls = 0, downloads = 0, opened = 0;
+  let downloadResult;
   const env = runtime((name, action) => {
     if (name === 'catalog' && action === 'listCommunities')
       return { list: [{ _id: 'synthetic-community', name: '合成小区' }], hasMore: false };
@@ -23,7 +24,11 @@ async function run(change) {
     throw Error(`unexpected ${name}.${action}`);
   });
   env.app.globalData.user = admin(['admin']);
-  env.wx.downloadFile = options => { downloads++; options.success({ statusCode: 200, tempFilePath: '/tmp/synthetic.csv' }); };
+  env.wx.downloadFile = options => {
+    downloads++;
+    if (change === 'role-during-download') downloadResult = options;
+    else options.success({ statusCode: 200, tempFilePath: '/tmp/synthetic.csv' });
+  };
   env.wx.openDocument = () => { opened++; };
   const page = env.instance('miniprogram/admin/exports/exports.js');
   page.onLoad({ type: 'subsidy' });
@@ -36,13 +41,19 @@ async function run(change) {
   if (change === 'role') env.app.globalData.user = admin(['resident']);
   if (change === 'hide') page.onHide();
   pending.resolve({ tempFileURL: 'https://example.invalid/synthetic.csv' });
+  if (change === 'role-during-download') {
+    await tick();
+    assert.equal(downloads, 1);
+    env.app.globalData.user = admin(['resident']);
+    downloadResult.success({ statusCode: 200, tempFilePath: '/tmp/synthetic.csv' });
+  }
   await exporting;
   return { change, exportCalls, downloads, opened };
 }
 
 (async () => {
   const cases = [];
-  for (const change of ['none', 'hide', 'role']) cases.push(await run(change));
-  assert.deepEqual(cases.map(item => [item.downloads, item.opened]), [[1, 1], [0, 0], [1, 1]]);
+  for (const change of ['none', 'hide', 'role', 'role-during-download']) cases.push(await run(change));
+  assert.deepEqual(cases.map(item => [item.downloads, item.opened]), [[1, 1], [0, 0], [1, 1], [1, 1]]);
   console.log(JSON.stringify({ scope: 'P32 actual page; synthetic role change during export; no cloud files or document opened', cases }, null, 2));
 })().catch(error => { console.error(error.stack); process.exitCode = 1; });
