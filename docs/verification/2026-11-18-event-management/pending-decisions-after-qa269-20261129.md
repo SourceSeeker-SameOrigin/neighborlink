@@ -75,3 +75,5 @@ QA302 复跑：`node docs/verification/2026-11-18-event-management/qa302-export-
 P10→P11/P12 模拟器对照：在当前 `neighborlink` 微信开发者工具的 iPhone 6/7/8 预设中，实际从“我的”页分别点开隐私政策和服务协议，页面路径回读为 `pages/legal/privacy`、`pages/legal/terms`，正文可读取；两次左上角返回均回到 `pages/me/me`。这只验证已登录、正常加载的一种设备预设，不能替代 QA299 的登录／目录失败入口，也不计作四宽或真机通过。
 
 QA303 复跑：`node docs/verification/2026-11-18-event-management/qa303-admin-order-action-failure-feedback-repro.cjs`。P20 合成强制取消成功后重读为已取消；合成失败后重读仍待支付，但失败提示被清空。接口本地拦截，没有取消或退款真实订单。
+
+QA304 审核操作对照：`node docs/verification/2026-11-18-event-management/qa304-provider-review-stale-control.cjs`。P21 正常审核发 1 次合成请求；换管理员后旧审核按钮、换人后旧停用确认、隐藏后旧审核按钮均不发请求，4 项通过。本项不新增待决范围；QA235/QA255 的读取和撤权边界、真实审核及原生弹窗仍另行验收。
