@@ -49,7 +49,8 @@ ui.app.globalData.user = backend.data.users[0];
     if (!response.ok) throw Object.assign(Error(response.message), { code: response.code });
     return response.data;
   });
-  providerUI.app.globalData.user = mixed.data.users[0];
+  // Isolate payout history from the separately recorded QA275 provider-role entry gap.
+  providerUI.app.globalData.user = { ...mixed.data.users[0], roles: ['resident', 'provider'] };
   const providerPage = providerUI.instance('miniprogram/provider/earnings/earnings.js');
   await providerPage.onShow();
   assert.equal(providerPage.data.ready, true);
