@@ -84,3 +84,5 @@ QA304 审核操作对照：`node docs/verification/2026-11-18-event-management/q
 2026-12-01 P27 回归：`chat-audit-refresh.cjs` 的旧夹具补齐 P26 当前已加载管理员状态后，23/23 项通过，覆盖 54 条合成消息的游标翻页、51 条首批、续页网络失败保留、被驳回案件拒绝清旧正文、隐藏及卸载后的迟到结果和审计记录。`qa186-chat-audit-identity-repro.cjs`、`qa256-chat-audit-role-repro.cjs` 同轮通过。仅合成数据和本地云函数夹具，不代表真实管理员或手机画面；此对照未新增待决事项。
 
 2026-12-01 相邻页面复核：P30 `admin-merchant-boundaries.cjs` 15/15；P31 `recycle-admin-boundaries.cjs` 4/4，`qa209-recycle-owner-date-regression.cjs` 的跨北京时间午夜和管理员草稿恢复对照通过；P34 `chat-list-boundaries.cjs` 6/6；P35 `qa198-chat-room-initial-history-repro.cjs` 从 101 条合成消息分批读全，`qa269-idle-chat-community-repro.cjs` 换小区后旧消息和发送入口失效。这些都是合成身份、拦截接口或本地云函数夹具，不等同真机双账号及实际业务验收。P33 的迟到审核缺口已并入 QA306，未新增单独待决项。
+
+2026-12-01 P36/P37 复核：`coupon-resident-boundaries.cjs` 8/8 通过；P36 `qa265-coupon-center-scope-repro.cjs` 4/4、`qa266-coupon-pending-community-repro.cjs` 2/2 通过，覆盖换小区前后领取、在途请求返回和原社区待核对编号隔离。均为合成住户及拦截的领券请求，未调用开发云、未实际发券；P37 钱包真实多页和真机布局不能据此判通过。本组未新增待决事项。
