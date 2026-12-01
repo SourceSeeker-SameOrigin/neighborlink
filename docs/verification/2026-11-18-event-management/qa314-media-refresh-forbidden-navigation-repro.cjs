@@ -9,7 +9,7 @@ const cases = [
   { route: 'P30', name: 'merchant', action: 'adminList' }
 ];
 
-async function check(target, inheritMediaPolicy) {
+async function check(target, inheritMediaPolicy, originalRedirect = false, losePage = true) {
   const apiPath = path.resolve('miniprogram/utils/api.js');
   const linksPath = path.resolve('miniprogram/utils/media-links.js');
   delete require.cache[apiPath];
@@ -32,17 +32,17 @@ async function check(target, inheritMediaPolicy) {
     switchTab: options => navigation.push(options.url),
     showToast: () => { throw Error('silent refresh unexpectedly showed toast'); }
   };
-  const options = { loading: false, silent: true, redirectOnForbidden: false, isActive: () => active,
+  const options = { loading: false, silent: true, redirectOnForbidden: originalRedirect, isActive: () => active,
     ...(inheritMediaPolicy ? { mediaRedirectOnForbidden: false } : {}) };
   await api.call(target.name, target.action, {}, options);
   const refreshing = links.resolve(file, true);
-  active = false;
+  if (losePage) active = false;
   releaseForbidden();
   await assert.rejects(refreshing, error => error.code === 'E_FORBIDDEN');
   assert.equal(calls, 2);
-  assert.deepEqual(navigation, inheritMediaPolicy ? [] : ['/pages/index/index']);
+  assert.deepEqual(navigation, originalRedirect && !losePage ? ['/pages/index/index'] : []);
   return { route: target.route, action: target.name + '.' + target.action,
-    originalRedirectOnForbidden: false, pageStillActive: active,
+    originalRedirectOnForbidden: originalRedirect, pageStillActive: active,
     mediaRedirectOnForbidden: options.mediaRedirectOnForbidden ?? 'unset', navigation, cloudRequests: 'synthetic' };
 }
 
@@ -51,6 +51,7 @@ async function check(target, inheritMediaPolicy) {
   for (const target of cases) {
     results.push(await check(target, false));
     results.push(await check(target, true));
+    results.push(await check(target, false, true, false));
   }
   delete global.wx;
   console.log(JSON.stringify({ scope: 'actual api.js and media-links.js; synthetic responses only', results }, null, 2));

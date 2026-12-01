@@ -96,6 +96,8 @@ Page({
     finally { if (this.operation === operation) {
       this.operation = null;
       if (this.current()) this.setData({ busy: false });
+      else if (!this._hidden && !this._closed && this.sequence === operation.sequence &&
+          this.ownerId === operation.ownerId) this.invalidateIdentity();
     } }
   },
   async moderate(event) {
@@ -120,6 +122,8 @@ Page({
     finally { if (this.operation === operation) {
       this.operation = null;
       if (this.current()) this.setData({ busy: false });
+      else if (!this._hidden && !this._closed && this.sequence === operation.sequence &&
+          this.ownerId === operation.ownerId) this.invalidateIdentity();
     } }
   }
 });

@@ -60,7 +60,7 @@ Page({
       if (!this.conversationId && this.orderId) {
         const opened = await api.call('chat', 'open', { orderId: this.orderId },
           { loading: false, silent: true, redirectOnForbidden: false, isActive: () => this.active(context) });
-        if (!this.active(context)) { if (this.visible) this.invalidate(); return; }
+        if (!this.active(context)) { if (this.visible && generation === this.generation) this.invalidate(); return; }
         this.conversationId = context.conversationId = opened.conversationId;
       }
       if (!this.conversationId) throw new Error('聊天会话不存在');
@@ -76,7 +76,7 @@ Page({
     finally { if (context && this.active(context)) this.setData({ loading: false }); }
   },
   async pull(context = this.context) {
-    if (!this.active(context)) { if (this.visible && this.context) this.invalidate(); return false; }
+    if (!this.active(context)) { if (this.visible && context?.generation === this.generation && this.context === context) this.invalidate(); return false; }
     if (this.polling) return false;
     this.polling = true;
     const active = () => this.active(context);
@@ -85,7 +85,7 @@ Page({
       const result = await api.call('chat', 'pull', { conversationId: context.conversationId,
         mode: initial ? 'latest' : 'newer', afterId: this.afterId },
         { loading: false, silent: true, redirectOnForbidden: false, mediaRedirectOnForbidden: false, isActive: active });
-      if (!active()) { if (this.visible) this.invalidate(); return false; }
+      if (!active()) { if (this.visible && context.generation === this.generation) this.invalidate(); return false; }
       const messages = [...new Map([...this.data.messages, ...(result.list || [])]
         .map(item => [item._id, { ...item, timeText: display(item.createdAt) }])).values()];
       if (initial) this.oldestId = result.firstId || '';
@@ -102,7 +102,7 @@ Page({
         } catch (error) {
           if (error.code !== 'E_CONFLICT') throw error;
         }
-        if (!active()) { if (this.visible) this.invalidate(); return false; }
+        if (!active()) { if (this.visible && context.generation === this.generation) this.invalidate(); return false; }
       }
       return true;
     } catch (error) { if (active()) this.invalidate(error.message || '消息刷新失败'); return false; }

@@ -22,6 +22,10 @@ Page({
     this.refreshDateDefaults();
     return lifecycle.onShow.call(this);
   },
+  onHide() { lifecycle.onHide.call(this); this.readSequence = (this.readSequence || 0) + 1;
+    this.loadInFlight = false; this.setData({ ready: false, loading: false }); },
+  onUnload() { lifecycle.onUnload.call(this); this.readSequence = (this.readSequence || 0) + 1;
+    this.loadInFlight = false; this.setData({ ready: false, loading: false }); },
   refreshDateDefaults() {
     const now = new Date();
     const today = ymd(now);
@@ -126,7 +130,7 @@ Page({
   async load() {
     if (this.loadInFlight) return;
     const sequence = this.readSequence = (this.readSequence || 0) + 1;
-    this.loadInFlight = true;
+    this.loadInFlight = sequence;
     this.setData({ loading: true, ready: false, loadError: false, error: '' });
     try {
       const user = await getApp().ensureSession();
@@ -150,7 +154,7 @@ Page({
         this.setData({ images: this.pendingPhotos.files }); this.pendingPhotos = null;
       }
     } catch (error) { if (currentVisit(this)() && sequence === this.readSequence) this.setData({ loadError: true, error: error.message || '页面初始化失败' }); }
-    finally { this.loadInFlight = false; if (currentVisit(this)() && sequence === this.readSequence) this.setData({ loading: false }); }
+    finally { if (this.loadInFlight === sequence) this.loadInFlight = false; if (currentVisit(this)() && sequence === this.readSequence) this.setData({ loading: false }); }
   },
   field(event) { this.setData({ [event.currentTarget.dataset.field]: event.detail.value }); },
   choose(event) {

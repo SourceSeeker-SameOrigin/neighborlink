@@ -77,5 +77,11 @@ Page({
     finally { if (this.currentOrder()) this.setData({ busy: false }); }
   },
   preview(event) {
-    if (!this.currentOrder()) return; require('../../utils/media-links').preview({ current: event.currentTarget.dataset.url, urls: this.data.photos }); }
+    const sequence = this.sequence;
+    const current = event.currentTarget.dataset.url;
+    const urls = this.data.photos;
+    if (!this.currentOrder(sequence) || !urls.includes(current)) return;
+    return require('../../utils/media-links').preview({ current, urls }, () =>
+      this.currentOrder(sequence) && this.data.photos.includes(current));
+  }
 });

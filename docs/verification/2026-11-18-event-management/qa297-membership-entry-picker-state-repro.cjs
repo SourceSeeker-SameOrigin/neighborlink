@@ -6,7 +6,7 @@ const { runtime } = require('../2026-11-09-remediation/page-fixture.cjs');
 const wxml = fs.readFileSync('miniprogram/pages/membership/index.wxml', 'utf8');
 const picker = wxml.match(/<picker[^>]*range="\{\{entryOptions\}\}"[^>]*>/)?.[0];
 assert(picker, 'vacant entry picker must exist');
-assert.match(picker, /value="0"/);
+assert.match(picker, /value="\{\{entry === 'password' \? 0 : entry === 'key_handover' \? 1 : 2\}\}"/);
 const options = ['password', 'key_handover', 'property_keybox'];
 
 function setup(saved) {
@@ -35,20 +35,20 @@ function setup(saved) {
     page.entry({ detail: { value: index } });
     if (index) await page.buy({ currentTarget: { dataset: { code: 'vacant_monthly' } } });
     const submittedEntry = env.requests.find(([, action]) => action === 'buy')?.[2].entry;
-    results.push({ phase: 'fresh', stateIndex: options.indexOf(page.data.entry), pickerIndex: 0,
+    results.push({ phase: 'fresh', stateIndex: options.indexOf(page.data.entry), pickerIndex: options.indexOf(page.data.entry),
       label: page.data.entryOptions[options.indexOf(page.data.entry)], submittedEntry });
   }
   for (const entry of options.slice(1)) {
     const { page } = setup(entry);
     await page.load();
-    results.push({ phase: 'restore', stateIndex: options.indexOf(page.data.entry), pickerIndex: 0,
+    results.push({ phase: 'restore', stateIndex: options.indexOf(page.data.entry), pickerIndex: options.indexOf(page.data.entry),
       label: page.data.entryOptions[options.indexOf(page.data.entry)], recoveryPending: page.data.recoveryPending });
   }
-  assert.equal(results.filter(item => item.stateIndex === item.pickerIndex).length, 1);
-  assert.equal(results.filter(item => item.stateIndex !== item.pickerIndex).length, 4);
+  assert.equal(results.filter(item => item.stateIndex === item.pickerIndex).length, 5);
+  assert.equal(results.filter(item => item.stateIndex !== item.pickerIndex).length, 0);
   assert(results.filter(item => item.phase === 'restore').every(item => item.recoveryPending));
   assert(results.filter(item => item.phase === 'fresh' && item.stateIndex > 0)
     .every(item => item.submittedEntry === options[item.stateIndex]));
   console.log(JSON.stringify({ scope: 'P09 page state and WXML picker binding; synthetic options and recovery, no native UI',
-    matched: 1, mismatched: 4, results }, null, 2));
+    matched: 5, mismatched: 0, results }, null, 2));
 })().catch(error => { console.error(error.stack); process.exitCode = 1; });

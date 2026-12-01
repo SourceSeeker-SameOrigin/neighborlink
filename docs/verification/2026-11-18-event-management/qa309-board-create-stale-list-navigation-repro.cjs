@@ -27,9 +27,10 @@ async function setup() {
 
   const changed = await setup();
   changed.env.app.globalData.user = resident('b');
-  changed.page.create();
+  await changed.page.create();
   const staleUrl = changed.env.navigation.at(-1)?.[1] || '';
-  await changed.page.onShow();
+  assert.equal(changed.page.data.needsBinding, false);
+  assert.equal(changed.page.listOwnerId, 'b');
   changed.page.create();
   const refreshedUrl = changed.env.navigation.at(-1)?.[1] || '';
 
@@ -39,7 +40,7 @@ async function setup() {
   const unboundUrl = unbound.env.navigation.at(-1)?.[1] || '';
 
   assert.match(normalUrl, /\/board\/create\/create/);
-  assert.equal(staleUrl, '/pages/bind/bind');
+  assert.equal(staleUrl, '');
   assert.match(refreshedUrl, /\/board\/create\/create/);
   assert.equal(unboundUrl, '/pages/bind/bind');
   console.log(JSON.stringify({ scope: 'P38 actual page; synthetic bound and unbound residents; no cloud writes',

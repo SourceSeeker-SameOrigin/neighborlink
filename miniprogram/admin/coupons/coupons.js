@@ -17,6 +17,7 @@ Page({
   onHide() { this.hidden = true; this.sequence = (this.sequence || 0) + 1; this.clearPrivate(); },
   onUnload() { this.closed = true; this.sequence = (this.sequence || 0) + 1; this.clearPrivate(); },
   clearPrivate() { this.setData({ rows: [], form: { ...EMPTY }, issueTemplateIndex: 0,
+    loading: false, saving: false,
     error: '',
     issueRecoveryHint: '', issueLookupError: false, templateRecoveryHint: '', templateLookupError: false,
     recoveredTemplateId: '' }); this.ownerId = null; this.ownerCommunityId = null;

@@ -17,6 +17,7 @@ async function check(route) {
     pending.push({ name, action, resolve, reject })));
   env.app.globalData.user = { _id: 'synthetic-user', communityId: 'synthetic-community',
     buildingId: 'synthetic-building', roles: ['resident', 'admin', 'property', 'merchant', 'provider', 'station'] };
+  env.app.globalData.provider = { _id: 'synthetic-provider', status: 'approved', communityId: 'synthetic-community' };
   Object.assign(env.wx, { setNavigationBarTitle() {}, stopPullDownRefresh() {},
     removeTabBarBadge() {}, setTabBarBadge() {} });
   const page = env.instance('miniprogram/' + route + '.js');
@@ -36,8 +37,8 @@ async function check(route) {
 Promise.all(routes.map(check)).then(rows => {
   const eligible = rows.filter(row => row.after !== undefined);
   const noFresh = eligible.filter(row => !row.fresh);
-  assert.deepEqual(noFresh.map(row => row.route).sort(),
-    ['board/create/create', 'idle/create/create', 'provider/apply/apply']);
+  assert.deepEqual(noFresh.map(row => row.route).sort(), [],
+    'every comparable page must issue a new read after returning');
   console.log(JSON.stringify({ pages: routes.length, eligible: eligible.length,
     fresh: eligible.filter(row => row.fresh).length,
     noFresh }, null, 2));

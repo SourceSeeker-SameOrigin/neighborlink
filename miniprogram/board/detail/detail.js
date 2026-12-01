@@ -171,7 +171,13 @@ Page({
   continuePayment() {
     if (this.currentDetail() && this.data.post.orderId) wx.navigateTo({ url: '/pages/orders/detail?id=' + encodeURIComponent(this.data.post.orderId) }); },
   preview(event) {
-    if (!this.currentDetail()) return; require('../../utils/media-links').preview({ current: event.currentTarget.dataset.url, urls: this.data.post.imageUrls }); },
+    const sequence = this.readSequence;
+    const current = event.currentTarget.dataset.url;
+    const urls = this.data.post?.imageUrls;
+    if (!this.currentDetail(sequence) || !urls?.includes(current)) return;
+    return require('../../utils/media-links').preview({ current, urls }, () =>
+      this.currentDetail(sequence) && this.data.post?.imageUrls?.includes(current));
+  },
   onShareAppMessage() {
     if (!this.postId) return { title: '需求广场', path: '/board/list/list' }; return { title: this.data.post && this.data.post.title || '近邻帮需求',
     path: '/board/detail/detail?id=' + encodeURIComponent(this.postId) }; }

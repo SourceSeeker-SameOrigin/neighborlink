@@ -33,8 +33,8 @@ async function run(changed) {
 (async () => {
   const results = [await run(false), await run(true)];
   assert.equal(results[0].busy, false);
-  assert.equal(results[1].rows, 1);
-  assert.equal(results[1].busy, true);
+  assert.equal(results[1].rows, 0);
+  assert.equal(results[1].busy, false);
   console.log(JSON.stringify({ scope: 'P33 actual page; intercepted synthetic approval',
     controlsPassed: 1, staleBoundaries: 1, results }, null, 2));
 })().catch(error => { console.error(error.stack); process.exitCode = 1; });

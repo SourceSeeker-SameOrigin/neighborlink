@@ -2,14 +2,14 @@ const api = require('../../utils/api');
 Page({
   data: { loading: true, error: '', user: null, community: null, provider: null, merchant: null,
     stationApplication: null, merchantError: '', stationError: '', merchantLoading: false,
-    stationLoading: false, manage: false, doorDeliveryBusy: false },
+    stationLoading: false, manage: false, doorDeliveryBusy: false, doorDeliveryError: '' },
   onShow() { this._hidden = false; return this.load(); },
   onHide() {
     this._hidden = true;
     this.invalidateReads();
     this.setData({ user: null, community: null, provider: null, merchant: null, stationApplication: null,
       unreadTotal: 0, manage: false, canManageEvents: false, isAdmin: false, isProperty: false,
-      isMerchant: false, isStation: false, doorDeliveryBusy: false, loading: false });
+      isMerchant: false, isStation: false, doorDeliveryBusy: false, doorDeliveryError: '', loading: false });
   },
   onUnload() { this.onHide(); this._closed = true; },
   visible() { return !this._closed && !this._hidden; },
@@ -21,7 +21,7 @@ Page({
     this.setData({ user: null, community: null, provider: null, merchant: null, stationApplication: null,
       unreadTotal: 0, manage: false, canManageEvents: false, isAdmin: false, isProperty: false,
       isMerchant: false, isStation: false, merchantLoading: false, stationLoading: false,
-      doorDeliveryBusy: false, loading: false, error: '登录资料已变化，请重新加载' });
+      doorDeliveryBusy: false, doorDeliveryError: '', loading: false, error: '登录资料已变化，请重新加载' });
     return false;
   },
   invalidateReads() { this.sequence = (this.sequence || 0) + 1; this._ready = false; },
@@ -30,7 +30,7 @@ Page({
     const sequence = this.sequence = (this.sequence || 0) + 1;
     const current = () => this.visible() && sequence === this.sequence;
     this._ready = false;
-    this.setData({ loading: true, error: '', merchantError: '', stationError: '',
+    this.setData({ loading: true, error: '', doorDeliveryError: '', merchantError: '', stationError: '',
       merchantLoading: false, stationLoading: false, doorDeliveryBusy: false,
       user: null, community: null, provider: null, merchant: null, stationApplication: null,
       unreadTotal: 0, manage: false, canManageEvents: false, isAdmin: false, isProperty: false,
@@ -113,7 +113,7 @@ Page({
     if (!this.currentUser() || this.data.doorDeliveryBusy) return;
     const sequence = this.sequence, userId = this.data.user._id;
     const active = () => this.currentUser(sequence) && this.data.user._id === userId;
-    this.setData({ doorDeliveryBusy: true, error: '' });
+    this.setData({ doorDeliveryBusy: true, doorDeliveryError: '' });
     try {
       await api.call('station', 'setDoorDelivery', { enabled: event.detail.value === true },
         { silent: true, redirectOnForbidden: false, isActive: active });
@@ -122,8 +122,12 @@ Page({
       if (active() && user._id === userId) this.setData({ user, doorDelivery: Boolean(user.prefs && user.prefs.doorDelivery) });
     } catch (error) {
       if (active()) {
-        this.setData({ error: error.message || '保存结果待核对', doorDeliveryBusy: false });
         await this.load();
+        if (this.visible() && getApp().globalData.user?._id === userId) {
+          const feedback = `设置未确认：${error.message || '网络异常'}。请重试或稍后查看`;
+          if (this.data.user?._id === userId) this.setData({ doorDeliveryError: feedback });
+          else this.setData({ error: `${feedback}；当前状态待核对` });
+        }
       }
     } finally { if (active()) this.setData({ doorDeliveryBusy: false }); }
   }

@@ -121,7 +121,7 @@ async function listVisits(event, { openid, user }) {
   ensure(order && order.serviceCode === 'pet', '喂宠订单不存在');
   const provider = await server.one('providers', { openid });
   const resident = order.userOpenid === openid;
-  const assigned = provider && order.providerId === provider._id && order.providerOpenid === openid;
+  const assigned = provider?.status === 'approved' && order.providerId === provider._id && order.providerOpenid === openid;
   ensure(resident || assigned || user.roles.includes('admin'), '无权查看上门记录', 'E_FORBIDDEN');
   const result = await server.db.collection('visits').where({ parentOrderId: order._id }).orderBy('date', 'asc').orderBy('seq', 'asc').get();
   const list = result.data.map(item => ({ _id: item._id, date: item.date, seq: item.seq, status: item.status,

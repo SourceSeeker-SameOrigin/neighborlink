@@ -2,3 +2,4 @@
 
 .bind-page .address-label{font-weight:500}.bind-page .room-input{height:88rpx;min-height:88rpx;padding:0}.bind-page .phone-card{padding:24rpx}.bind-page .agreement{line-height:1.6}.bind-page .agreement .links{margin:0;display:inline-flex;gap:16rpx}.agreement-inline{display:flex;align-items:flex-start;gap:12rpx}.agreement-text{flex:1}.agreement-text .ui-navigator{display:inline;color:#1F7A5C;text-decoration:underline}.bind-page .back-home{border-color:#1F7A5C}.bind-page .phone-heading .muted{line-height:1.4;margin-top:6rpx}
 .address-value .chevron{margin-left:0}
+.legal-links{display:flex;justify-content:center;align-items:center;gap:20rpx;margin-top:32rpx;color:#687466}.legal-links .ui-navigator{color:#1F7A5C;text-decoration:underline}

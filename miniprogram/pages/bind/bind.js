@@ -76,7 +76,11 @@ Page({
             offset = nearbyPage.nextOffset;
           } while (nearbyPage.hasMore);
           candidates.sort((a, b) => a.distanceKm - b.distanceKm);
-          if (candidates.length) communities.splice(0, communities.length, ...candidates);
+          if (candidates.length) {
+            const nearbyIds = new Set(candidates.map(item => item._id));
+            communities.splice(0, communities.length, ...candidates,
+              ...communities.filter(item => !nearbyIds.has(item._id)));
+          }
           else if (this.currentOwner(sequence)) this.setData({ locationHint: '附近 3 公里内暂未找到已配置定位的小区，可在完整列表中选择' });
         } catch (_) { if (this.currentOwner(sequence)) this.setData({ locationHint: '定位或附近查询暂不可用，已显示小区列表，可手动选择' }); }
       }

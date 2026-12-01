@@ -99,7 +99,13 @@ Page({
     finally { if (currentVisit(this)() && sequence === this.readSequence) this.setData({ loading: false }); }
   },
   preview(event) {
-    if (!this.currentDetail()) return; require('../../utils/media-links').preview({ current: event.currentTarget.dataset.url, urls: this.data.item.images }); },
+    const sequence = this.readSequence;
+    const current = event.currentTarget.dataset.url;
+    const urls = this.data.item?.images;
+    if (!this.currentDetail(sequence) || !urls?.includes(current)) return;
+    return require('../../utils/media-links').preview({ current, urls }, () =>
+      this.currentDetail(sequence) && this.data.item?.images?.includes(current));
+  },
   async contact() {
     if (!this.currentDetail()) return;
     const sequence = this.readSequence;

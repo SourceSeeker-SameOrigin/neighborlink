@@ -123,5 +123,13 @@ Page({
       if (this.currentOwner(sequence)) this.setData({ error: error.message || '操作结果待核对', busy: false });
     }
   },
-  preview(event) { if (this.currentOwner()) require('../../utils/media-links').preview({ current: event.currentTarget.dataset.url, urls: [event.currentTarget.dataset.url] }); }
+  preview(event) {
+    const sequence = this.sequence;
+    const current = event.currentTarget.dataset.url;
+    if (!this.currentOwner(sequence) || !this.data.rows.some(row => row.kycFileIds?.includes(current))) return;
+    const previewSequence = this.previewSequence = (this.previewSequence || 0) + 1;
+    return require('../../utils/media-links').preview({ current, urls: [current] }, () =>
+      previewSequence === this.previewSequence && this.currentOwner(sequence) &&
+      this.data.rows.some(row => row.kycFileIds?.includes(current)));
+  }
 });

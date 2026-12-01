@@ -33,7 +33,7 @@ async function run(outcome) {
   const failed = await run('failure');
   assert.equal(normal.status, 'cancelled');
   assert.equal(failed.status, 'pending_pay');
-  assert.equal(failed.error, '');
+  assert.match(failed.error, /操作结果未确认.*合成网络失败/);
   assert.deepEqual(failed.actions, ['order.detail', 'admin.forceCancel', 'order.detail']);
   console.log(JSON.stringify({ scope: 'P20 actual page; synthetic action error and successful readback; no cloud writes or refunds',
     normal, failed }, null, 2));

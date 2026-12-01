@@ -209,6 +209,7 @@ Page({
     const ownerId = this._ownerId, version = this._loadVersion;
     const active = () => !this._closed && !this._hidden && this._ownerId === ownerId &&
       getApp().globalData.user?._id === ownerId && getApp().globalData.user?.communityId === this._ownerCommunityId &&
+      getApp().globalData.user?.roles?.includes('admin') &&
       version === this._loadVersion && this.data.ready;
     this.setData({ busy: true, error: '', errorKind: '' });
     let errorKind = 'validation';

@@ -3,6 +3,7 @@ const api = require('../../utils/api');
 const { uploadPhotos } = require('../../utils/media');
 const { slotText } = require('../../utils/time');
 const { toFen, yuan } = require('../../utils/money');
+const providerSession = require('../../utils/provider-session');
 const vacantItems = [{ key: 'windows', label: '门窗检查' }, { key: 'utilities', label: '水电燃气' },
   { key: 'leakMold', label: '漏水与霉斑' }, { key: 'ventilation', label: '开窗通风 30 分钟' },
   { key: 'mail', label: '代收快递信件' }, { key: 'photos', label: '巡检拍照' }];
@@ -35,7 +36,7 @@ Page({
     if (!this.visible || this.taskRead !== token || this.orderId !== orderId) return true;
     const current = getApp().globalData.user;
     if (current?._id === user._id && current?.communityId === user.communityId &&
-        current?.roles?.includes('provider')) return false;
+        providerSession.approved(getApp(), user._id, this.providerId, this.serviceCommunityId)) return false;
     this.taskRead++;
     this.clearTaskContext();
     this.stopLocationTimer();
@@ -53,6 +54,8 @@ Page({
     if (!this.orderId || !this.visible) return;
     const token = this.taskRead = (this.taskRead || 0) + 1;
     const orderId = this.orderId;
+    this.providerId = null;
+    this.serviceCommunityId = null;
     let userId;
     const current = () => this.visible && this.taskRead === token && this.orderId === orderId &&
       (!userId || getApp().globalData.user?._id === userId);
@@ -63,6 +66,8 @@ Page({
       if (this.changedRead(token, user, orderId)) return;
       userId = user && user._id;
       if (!userId) throw new Error('登录资料暂不可用，请重试');
+      this.providerId = getApp().globalData.provider?._id;
+      this.serviceCommunityId = getApp().globalData.provider?.communityId;
       if (!current()) return;
       if (this.draftOwner?.userId !== userId || this.draftOwner?.orderId !== orderId) {
         this.reportOutcome = null;

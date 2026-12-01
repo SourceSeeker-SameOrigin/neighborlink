@@ -2,6 +2,7 @@ const api = require('../../utils/api');
 const { yuan } = require('../../utils/money');
 const { display, slotText } = require('../../utils/time');
 const subscriptions = require('../../utils/subscriptions');
+const providerSession = require('../../utils/provider-session');
 Page({
   data: { ready: false, loading: true, savingPoster: false, busy: false, error: '', provider: null, tasks: [], todayCount: 0, todayIncome: '0.00' },
   onShow() { this.visible = true; return this.load({ preservePoster: true }); },
@@ -17,7 +18,7 @@ Page({
     return Boolean(context && this.visible && this.read === context.read &&
       getApp().globalData.user?._id === context.userId &&
       getApp().globalData.user?.communityId === context.communityId &&
-      getApp().globalData.user?.roles?.includes('provider'));
+      providerSession.approved(getApp(), context.userId, context.providerId, context.serviceCommunityId));
   },
   rows(list) { return list.map(order => ({ ...order, amountText: yuan(order.pricing.payAmount + order.pricing.goodsCap),
     createdText: display(order.createdAt), slotText: slotText(order.slot) })); },
@@ -27,11 +28,11 @@ Page({
     this.clearContext();
     this.pageError = false;
     const read = this.read;
-    let userId, communityId;
+    let userId, communityId, providerId, serviceCommunityId;
     const pageCurrent = () => this.visible && this.read === read;
     const current = () => pageCurrent() && (!userId || (getApp().globalData.user?._id === userId &&
       getApp().globalData.user?.communityId === communityId &&
-      getApp().globalData.user?.roles?.includes('provider')));
+      providerSession.approved(getApp(), userId, providerId, serviceCommunityId)));
     const apiOptions = { loading: false, silent: true, redirectOnForbidden: false, isActive: current };
     this.setData({ remainingReminders: subscriptions.remaining() });
     this.setData({ loading: true, error: '' });
@@ -40,8 +41,10 @@ Page({
       if (!current()) return;
       userId = user?._id; communityId = user?.communityId;
       if (!userId) throw Error('登录资料暂不可用，请重试');
-      if (!user?.roles?.includes('provider') || !getApp().globalData.user?.roles?.includes('provider'))
+      if (!providerSession.approved(getApp(), userId))
         throw Error('登录身份已变化，请重新加载');
+      providerId = getApp().globalData.provider._id;
+      serviceCommunityId = getApp().globalData.provider.communityId;
       if (this.posterRequest && this.posterRequest.userId !== userId) this.posterRequest = null;
       if (!current()) return;
       const result = await api.call('provider', 'myStatus', {}, apiOptions);
@@ -51,12 +54,16 @@ Page({
         tasks = await api.call('provider', 'myTasks', {}, apiOptions);
         if (!current()) return;
       }
+      if (result.provider?.status !== 'approved' ||
+          result.provider?._id !== getApp().globalData.provider?._id ||
+          result.provider?.communityId !== getApp().globalData.provider?.communityId)
+        throw Error('服务员资格已变化，请重新加载');
       this.setData({ provider: result.provider, todayCount: result.todayCount, todayIncome: yuan(result.todayIncome),
         tasks: this.rows(tasks.list), hasMore: tasks.hasMore,
-        stationDeliveryEnabled: Boolean(getApp().globalData.community && getApp().globalData.community.features &&
-          getApp().globalData.community.features.stationDelivery),
+        stationDeliveryEnabled: result.stationDeliveryEnabled === true,
         insuranceText: result.provider ? display(result.provider.insuranceUntil).slice(0, 10) : '' });
-      this.context = { userId, communityId, read };
+      this.context = { userId, communityId, providerId: result.provider._id,
+        serviceCommunityId: result.provider.communityId, read };
       this.setData({ ready: true, savingPoster: !!this.posterRequest });
     } catch (error) { if (current()) { this.posterRequest = null; this.setData({ savingPoster: false, error: error.message || '加载失败，请重试' }); } }
     finally {

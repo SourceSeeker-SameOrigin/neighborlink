@@ -23,13 +23,13 @@ async function page(homeFeature, serviceFeature) {
   const env = runtime((name, action) => {
     assert.equal(name, 'provider');
     if (action === 'myStatus') return { provider: { _id: 'provider-worker', status: 'approved',
-      communityId: 'service', level: 1 }, todayCount: 0, todayIncome: 0 };
+      communityId: 'service', level: 1 }, todayCount: 0, todayIncome: 0,
+      stationDeliveryEnabled: serviceFeature };
     if (action === 'myTasks') return { list: [], hasMore: false };
     if (action === 'hall') return { list: [], hasMore: false, nextOffset: 0 };
     throw Error('unexpected API action: ' + action);
   });
-  // Temporary role only bypasses the independently recorded QA275 gate in this focused test.
-  env.app.globalData.user = { _id: 'worker', roles: ['resident', 'provider'], communityId: 'home' };
+  env.app.globalData.user = { _id: 'worker', roles: ['resident'], communityId: 'home' };
   env.app.globalData.community = { _id: 'home', features: { stationDelivery: homeFeature } };
   env.app.globalData.provider = { _id: 'provider-worker', status: 'approved', communityId: 'service' };
   const workbench = env.instance('miniprogram/provider/workbench/workbench.js');
@@ -55,8 +55,10 @@ async function serviceHall(serviceFeature) {
       { _id: 'service', status: 'active', features: { stationDelivery: serviceFeature } }]
   } });
   db.setActor('worker');
+  const status = await db.call('provider', 'myStatus');
   const result = await db.call('station', 'providerHall', { offset: 0 });
-  return { ok: result.ok, code: result.code || '' };
+  return { ok: result.ok, code: result.code || '',
+    statusFeature: status.data?.stationDeliveryEnabled };
 }
 
 (async () => {
@@ -65,14 +67,16 @@ async function serviceHall(serviceFeature) {
   const misleading = await page(true, false);
   hidden.server = await serviceHall(true);
   misleading.server = await serviceHall(false);
-  assert.equal(hidden.shown, false);
-  assert.equal(hidden.hallShown, false);
+  assert.equal(hidden.shown, true);
+  assert.equal(hidden.hallShown, true);
   assert.equal(hidden.shouldShow, true);
   assert.equal(hidden.server.ok, true, 'service community is open');
-  assert.equal(misleading.shown, true);
-  assert.equal(misleading.hallShown, true);
+  assert.equal(hidden.server.statusFeature, true, 'provider status uses service community');
+  assert.equal(misleading.shown, false);
+  assert.equal(misleading.hallShown, false);
   assert.equal(misleading.shouldShow, false);
   assert.equal(misleading.server.code, 'E_FEATURE_OFF', 'service community is closed');
+  assert.equal(misleading.server.statusFeature, false, 'provider status hides closed service community');
   console.log(JSON.stringify({ scope: 'actual provider.apply and P14/P15 provider pages; synthetic data only',
-    application, hidden, misleading, mismatches: 2, realCloudCalls: 0 }, null, 2));
+    application, hidden, misleading, mismatches: 0, realCloudCalls: 0 }, null, 2));
 })().catch(error => { console.error(error.stack); process.exitCode = 1; });

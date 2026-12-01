@@ -11,8 +11,8 @@ Page({
     conditionValues: ['new', 'like_new', 'used'], conditionIndex: 2, negotiable: true, images: [] },
   onLoad(options) { this.itemId = options.id || ''; this.setData({ itemId: this.itemId }); this.requestId = Date.now().toString(36) + '_' + Math.random().toString(36).slice(2); },
   onShow() { this.hidden = false; return this.load(); },
-  onHide() { this.hidden = true; this.readSequence = (this.readSequence || 0) + 1; this.setData({ ready: false }); },
-  onUnload() { this.closed = true; this.readSequence = (this.readSequence || 0) + 1; this.setData({ ready: false }); },
+  onHide() { this.hidden = true; this.readSequence = (this.readSequence || 0) + 1; this.loadInFlight = false; this.setData({ ready: false, loading: false }); },
+  onUnload() { this.closed = true; this.readSequence = (this.readSequence || 0) + 1; this.loadInFlight = false; this.setData({ ready: false, loading: false }); },
   currentCreate() { const user = getApp().globalData.user; return !this.hidden && !this.closed && !!this.user &&
     user?._id === this.user._id && user?.communityId === this.user.communityId && this.data.ready; },
   changedRead(sequence, user) {
@@ -80,7 +80,7 @@ Page({
   async load() {
     if (this.loadInFlight) return;
     const sequence = this.readSequence = (this.readSequence || 0) + 1;
-    this.loadInFlight = true;
+    this.loadInFlight = sequence;
     this.setData({ loading: true, ready: false, loadError: false, error: '' });
     try {
       const user = await getApp().ensureSession();
@@ -111,7 +111,7 @@ Page({
         this.setData({ images: this.pendingPhotos.files }); this.pendingPhotos = null;
       }
     } catch (error) { if (!this.hidden && !this.closed && sequence === this.readSequence) this.setData({ loadError: true, error: error.message || '页面加载失败' }); }
-    finally { this.loadInFlight = false; if (!this.hidden && !this.closed && sequence === this.readSequence) this.setData({ loading: false }); }
+    finally { if (this.loadInFlight === sequence) this.loadInFlight = false; if (!this.hidden && !this.closed && sequence === this.readSequence) this.setData({ loading: false }); }
   },
   field(event) { this.setData({ [event.currentTarget.dataset.field]: event.detail.value }); },
   switch(event) { this.setData({ [event.currentTarget.dataset.field]: event.detail.value }); },

@@ -40,7 +40,7 @@ Promise.all([
   check('denied', []),
   check('allowed', [all[0]], 'remote')
 ]).then(results => {
-  assert.deepEqual(results[0].selectableIds, ['nearby']);
+  assert.deepEqual(results[0].selectableIds, ['nearby', 'remote']);
   assert.deepEqual(results[1].selectableIds, ['nearby', 'remote']);
   assert.deepEqual(results[2].selectableIds, ['nearby', 'remote']);
   assert.deepEqual(results[3].selectableIds, ['nearby', 'remote']);

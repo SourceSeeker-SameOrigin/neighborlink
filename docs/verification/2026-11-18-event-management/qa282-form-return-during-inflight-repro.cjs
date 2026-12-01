@@ -6,8 +6,8 @@ const tick = () => new Promise(setImmediate);
 
 async function check(route, options, expectedAction, payload, outcome) {
   const pending = [];
-  const env = runtime((name, action) => new Promise((resolve, reject) =>
-    pending.push({ name, action, resolve, reject })));
+  const env = runtime((name, action) => action === 'myStatus' ? { provider: null }
+    : new Promise((resolve, reject) => pending.push({ name, action, resolve, reject })));
   env.app.globalData.user = { _id: 'resident-a', roles: ['resident'], communityId: 'community-a' };
   const page = env.instance('miniprogram/' + route + '.js');
   const jobs = [];
@@ -21,8 +21,11 @@ async function check(route, options, expectedAction, payload, outcome) {
   await tick();
   const afterReturnRequests = env.requests.length;
   const initialRead = pending.shift();
+  const currentRead = pending.shift();
+  assert(currentRead, route + ' starts a new read on return');
   if (outcome === 'denial') initialRead.reject(Error('合成返回前的旧目录读取被拒'));
   else initialRead.resolve(payload);
+  currentRead.resolve(payload);
   await Promise.allSettled(jobs);
   for (let i = 0; i < 6; i++) await tick();
   const result = { route, outcome, afterReturnRequests, finalRequests: env.requests.length,
@@ -40,17 +43,17 @@ Promise.all(['success', 'denial'].map(outcome => Promise.all([
     { enabledFeatures: { board: true, federation: false, travelCarry: false }, dutyWindows: [] }, outcome)
 ]))).then(groups => {
   const results = groups.flat();
-  for (const row of results) assert.equal(row.afterReturnRequests, 1, row.route + ': no fresh read');
-  for (const row of results.filter(row => row.route !== 'board/create/create')) {
-    assert.equal(row.loading, true, row.route + ': spinner remains');
-    assert.equal(row.ready, false);
+  for (const row of results) {
+    assert.equal(row.afterReturnRequests, 2, row.route + ': fresh read on return');
+    assert.equal(row.loading, false);
+    assert.equal(row.ready, true);
     assert.equal(row.error, '');
   }
   const boardSuccess = results.find(row => row.route === 'board/create/create' && row.outcome === 'success');
   assert.equal(boardSuccess.loading, false);
   assert.equal(boardSuccess.ready, true, 'board accepts the first visit catalog after return');
   const boardDenial = results.find(row => row.route === 'board/create/create' && row.outcome === 'denial');
-  assert.match(boardDenial.error, /合成返回前的旧目录读取被拒/);
+  assert.equal(boardDenial.error, '');
   console.log(JSON.stringify({ results,
     realCloudCalls: 0, realSubmissions: 0 }, null, 2));
 }).catch(error => { console.error(error.stack); process.exitCode = 1; });

@@ -7,8 +7,8 @@ Page({
     realName: '', idLast4: '', agreed: false, phone: '', kycFileId: '', avatarFileId: '' },
   onLoad() { return this.load(); },
   onShow() { this._hidden = false; if (this.wasHidden) { this.wasHidden = false; return this.load(); } },
-  onHide() { this._hidden = true; this.wasHidden = true; this.readSequence = (this.readSequence || 0) + 1; this.clearOwnerData(); },
-  onUnload() { this._closed = true; this.readSequence = (this.readSequence || 0) + 1; this.clearOwnerData(); },
+  onHide() { this._hidden = true; this.wasHidden = true; this.readSequence = (this.readSequence || 0) + 1; this._loading = false; this.clearOwnerData(); this.setData({ busy: false, loading: false }); },
+  onUnload() { this._closed = true; this.readSequence = (this.readSequence || 0) + 1; this._loading = false; this.clearOwnerData(); this.setData({ busy: false, loading: false }); },
   currentOwner(sequence = this.readSequence) {
     const user = getApp().globalData.user;
     return !this._closed && !this._hidden && sequence === this.readSequence && !!this.userId &&
@@ -26,7 +26,7 @@ Page({
   async load() {
     if (this._closed || this._hidden || this._loading || this.data.busy || this.uploadInFlight || this.data.uploading) return;
     const sequence = this.readSequence = (this.readSequence || 0) + 1;
-    this._loading = true;
+    this._loading = sequence;
     if (this.userId && (getApp().globalData.user?._id !== this.userId ||
         getApp().globalData.user?.communityId !== this.userCommunityId)) {
       this.pendingPhotoResult = null;
@@ -63,7 +63,7 @@ Page({
       if (files) this.setData(files);
       this.setData({ error: error.message || '加载失败，请重试', errorKind: 'load' });
     } }
-    finally { this._loading = false; if (this.currentRead(sequence)) this.setData({ loading: false }); }
+    finally { if (this._loading === sequence) this._loading = false; if (this.currentRead(sequence)) this.setData({ loading: false }); }
   },
   change(event) {
     if (!this.canEdit()) return;

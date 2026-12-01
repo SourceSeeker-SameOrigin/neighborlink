@@ -57,9 +57,9 @@ async function run(outcome, returnBeforeReply) {
     for (const returnBeforeReply of [true, false]) stale.push(await run(outcome, returnBeforeReply));
   for (const result of stale) {
     assert.equal(result.applyCalls, 1);
-    assert.equal(result.statusReads, 1);
-    assert.equal(result.busy, true);
-    assert.equal(result.ready, false);
+    assert(result.statusReads >= 2);
+    assert.equal(result.busy, false);
+    assert.equal(result.ready, true);
     assert.equal(result.error, '');
   }
   console.log(JSON.stringify({ scope: 'P13 actual page; synthetic apply success/failure and hide-return timing; no cloud writes',

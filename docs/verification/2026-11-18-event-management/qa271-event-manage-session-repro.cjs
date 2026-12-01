@@ -133,7 +133,7 @@ async function runCommunityChangedAfterLoad(operation) {
   for (const operation of ['cancel', 'create']) results.push(await runCommunityChangedAfterLoad(operation));
   const failed = results.filter(result => !result.desired);
   assert.equal(results.length, 13);
-  assert.equal(failed.length, 10, 'record the ten current identity, role, and scope race gaps');
+  assert.equal(failed.length, 0, 'identity, role, and community changes must invalidate old activity scope');
   console.log(JSON.stringify({ scope: 'P50 actual page; synthetic administrators and organizers; no cloud calls',
     controlsPassed: 3, boundariesFailed: failed.length, failed }, null, 2));
 })().catch(error => { console.error(error.stack); process.exitCode = 1; });

@@ -89,7 +89,9 @@ Page({
     if (!this.authorized()) return this.invalidate();
     if (!url || !this.data.messages.some(item => item.fileId === url)) return;
     const sequence = this.loadSequence;
+    const previewSequence = this.previewSequence = (this.previewSequence || 0) + 1;
     return require('../../utils/media-links').preview({ current: url, urls: [url] },
-      () => this.authorized() && sequence === this.loadSequence);
+      () => previewSequence === this.previewSequence && this.authorized() &&
+        sequence === this.loadSequence && this.data.messages.some(item => item.fileId === url));
   }
 });

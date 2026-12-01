@@ -48,14 +48,14 @@ Page({
     if (!append) { this.clearContext(); this.offset = 0; }
     else { this.read++; this.context = null; }
     const read = this.read;
-    let userId, merchantId;
+    let userId, merchantId, communityId;
     const current = () => this.visible && this.read === read && (!userId ||
       (getApp().globalData.user?._id === userId && getApp().globalData.user?.merchantId === merchantId));
     this.setData({ loading: true, ready: false, loadError: false, pageError: false, error: '', busy: !!this.operation });
     try {
       const user = await getApp().ensureSession();
       if (this.changedRead(read, user)) return;
-      userId = user?._id; merchantId = user?.merchantId;
+      userId = user?._id; merchantId = user?.merchantId; communityId = user?.communityId;
       if (!userId) throw Error('登录资料暂不可用，请重试');
       if (!current()) return;
       if (this.draftOwner && (this.draftOwner.userId !== userId || this.draftOwner.merchantId !== merchantId)) {
@@ -106,7 +106,7 @@ Page({
         const retain = append && !['E_FORBIDDEN', 'E_FEATURE_OFF', 'E_UNBOUND'].includes(error.code);
         this.operation = null;
         if (!retain) this.clearContext();
-        else this.context = { userId, merchantId, read };
+        else this.context = { userId, merchantId, communityId, read };
         this.setData({ ready: false, loading: false, busy: false, loadError: true, pageError: retain,
           recoveryError: Boolean(this.pendingSave && !this.lookupChecked), error: error.message || '服务加载失败' });
       }

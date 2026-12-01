@@ -6,6 +6,8 @@ async function hall() {
   const offsets = [];
   let failNextPage = true;
   const env = runtime(async (name, action, data) => {
+    if (name + '.' + action === 'provider.myStatus') return { provider: { _id: 'provider-a',
+      status: 'approved', communityId: 'c' }, stationDeliveryEnabled: false };
     assert.equal(name + '.' + action, 'provider.hall');
     offsets.push(data.offset);
     if (data.offset === 20 && failNextPage) {
@@ -18,8 +20,8 @@ async function hall() {
       ({ _id: 'order-' + (start + i), estimatedIncome: 300 })),
     hasMore: start === 0, nextOffset: start + count };
   });
-  // This role is a fixture bridge for the independent QA275 frontend gate.
-  env.app.globalData.user = { _id: 'provider-a', roles: ['resident', 'provider'], communityId: 'c' };
+  env.app.globalData.user = { _id: 'provider-a', roles: ['resident'], communityId: 'c' };
+  env.app.globalData.provider = { _id: 'provider-a', status: 'approved', communityId: 'c' };
   const page = env.instance('miniprogram/provider/hall/hall.js');
   await page.onShow();
   assert.equal(page.data.tasks.length, 20);
@@ -33,8 +35,8 @@ async function hall() {
     visibleTasks: page.data.tasks.length, nextOffset: page.nextOffset,
     error: page.data.error };
   assert.equal(failedOffset, 20);
-  assert.equal(retryOffset, 0, 'record current behavior: retry restarts from page one');
-  assert.equal(page.data.tasks.length, 20, 'older page still cannot be reached by one retry');
+  assert.equal(retryOffset, 20, 'retry the failed page');
+  assert.equal(page.data.tasks.length, 21);
   page.onHide();
   return result;
 }
@@ -58,6 +60,7 @@ async function earnings() {
     payoutEnabled: false, hasMore: start === 0 };
   });
   env.app.globalData.user = { _id: 'provider-a', roles: ['resident', 'provider'], communityId: 'c' };
+  env.app.globalData.provider = { _id: 'provider-a', status: 'approved', communityId: 'c' };
   const page = env.instance('miniprogram/provider/earnings/earnings.js');
   await page.onShow();
   assert.equal(page.data.rows.length, 20);
@@ -70,8 +73,8 @@ async function earnings() {
   const result = { offsets, failedOffset, retryOffset,
     visibleRows: page.data.rows.length, error: page.data.error };
   assert.equal(failedOffset, 20);
-  assert.equal(retryOffset, 0, 'record current behavior: income retry restarts at page one');
-  assert.equal(page.data.rows.length, 20);
+  assert.equal(retryOffset, 20, 'income retries the failed page');
+  assert.equal(page.data.rows.length, 21);
   page.onHide();
   return result;
 }
@@ -81,7 +84,7 @@ async function workbenchControl() {
   let failNextPage = true;
   const env = runtime(async (name, action, data) => {
     if (name + '.' + action === 'provider.myStatus')
-      return { provider: { status: 'approved' }, todayIncome: 0, todayCount: 0 };
+      return { provider: { _id: 'provider-a', status: 'approved', communityId: 'c' }, todayIncome: 0, todayCount: 0 };
     assert.equal(name + '.' + action, 'provider.myTasks');
     offsets.push(data.offset || 0);
     if (data.offset === 20 && failNextPage) {
@@ -95,6 +98,7 @@ async function workbenchControl() {
         createdAt: '2026-11-29T00:00:00Z' })), hasMore: start === 0 };
   });
   env.app.globalData.user = { _id: 'provider-a', roles: ['resident', 'provider'], communityId: 'c' };
+  env.app.globalData.provider = { _id: 'provider-a', status: 'approved', communityId: 'c' };
   const page = env.instance('miniprogram/provider/workbench/workbench.js');
   await page.onShow();
   assert.equal(page.data.tasks.length, 20);

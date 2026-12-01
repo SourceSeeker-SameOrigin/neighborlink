@@ -27,7 +27,7 @@ env.wx.requestSubscribeMessage = options => {
   detail.onLoad({ id: 'visit-order' });
   await detail.onShow();
   await detail.subscribeVisitReport();
-  const afterReport = env.store.subscriptionReminderCount;
+  const afterReport = env.store['subscriptionReminderCount:synthetic-user:visitReport'];
   const workbench = env.instance('miniprogram/provider/workbench/workbench.js');
   await workbench.onShow();
   const displayedBeforeTaskConsent = workbench.data.remainingReminders;
@@ -44,10 +44,10 @@ env.wx.requestSubscribeMessage = options => {
   const displayedForOtherUser = otherWorkbench.data.remainingReminders;
   assert.deepEqual(granted, ['visit-template', 'task-template']);
   assert.equal(afterReport, 1);
-  assert.equal(displayedBeforeTaskConsent, 1);
-  assert.equal(afterTaskConsent, 2);
-  assert.equal(afterTaskConsumed, 1);
-  assert.equal(displayedForOtherUser, 1);
+  assert.equal(displayedBeforeTaskConsent, 0);
+  assert.equal(afterTaskConsent, 1);
+  assert.equal(afterTaskConsumed, 0);
+  assert.equal(displayedForOtherUser, 0);
   console.log(JSON.stringify({ scope: 'actual P08, subscription helper and P14; synthetic one-time grants; no real subscription or task',
     granted, afterReport, displayedBeforeTaskConsent, afterTaskConsent, displayedForOtherUser }, null, 2));
 })().catch(error => { console.error(error.stack); process.exitCode = 1; });

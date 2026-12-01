@@ -21,6 +21,7 @@ const ui = runtime(async (name, action, input) => {
   return response.data;
 });
 ui.app.globalData.user = backend.data.users[0];
+ui.app.globalData.provider = { _id: 'provider', status: 'approved', communityId: 'c' };
 
 (async () => {
   const page = ui.instance('miniprogram/pet/work.js');

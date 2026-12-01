@@ -1,6 +1,7 @@
 const api = require('../../utils/api');
 const { yuan } = require('../../utils/money');
 const { display } = require('../../utils/time');
+const providerSession = require('../../utils/provider-session');
 Page({
   data: { loading: false, ready: false, loadError: false, creatingPayout: false, error: '', rows: [], payouts: [], pending: '0.00', settled: '0.00',
     available: '0.00', canWithdraw: false, payoutEnabled: false, hasMore: true,
@@ -17,7 +18,7 @@ Page({
   current(context) { return Boolean(context && this.visible && context.read === this.read &&
     getApp().globalData.user?._id === context.userId &&
     getApp().globalData.user?.communityId === context.communityId &&
-    getApp().globalData.user?.roles?.includes('provider')); },
+    providerSession.approved(getApp(), context.userId, context.providerId, context.serviceCommunityId)); },
   onReachBottom() { if (this.data.ready && this.data.hasMore && !this.data.loading) this.load(); },
   retry() { return this.load(!this.pageError); },
   async load(reset = false, options = {}) {
@@ -27,11 +28,11 @@ Page({
     if (reset) this.clearContext();
     else { this.operation = null; this.read++; }
     const read = this.read;
-    let userId, communityId;
+    let userId, communityId, providerId, serviceCommunityId;
     const pageCurrent = () => this.visible && this.read === read;
     const current = () => pageCurrent() && (!userId || (getApp().globalData.user?._id === userId &&
       getApp().globalData.user?.communityId === communityId &&
-      getApp().globalData.user?.roles?.includes('provider')));
+      providerSession.approved(getApp(), userId, providerId, serviceCommunityId)));
     const apiOptions = { loading: false, silent: true, redirectOnForbidden: false, isActive: current };
     this.pageError = false;
     this.setData({ loading: true, ready: false, loadError: false, error: '' });
@@ -40,8 +41,10 @@ Page({
       if (!current()) return;
       userId = user?._id; communityId = user?.communityId;
       if (!userId) throw Error('登录资料暂不可用，请重试');
-      if (!user?.roles?.includes('provider') || !getApp().globalData.user?.roles?.includes('provider'))
+      if (!providerSession.approved(getApp(), userId))
         throw Error('登录身份已变化，请重新加载');
+      providerId = getApp().globalData.provider._id;
+      serviceCommunityId = getApp().globalData.provider.communityId;
       if (!current()) return;
       if (this.nativePayout && this.nativePayout.userId !== userId) this.nativePayout = null;
       const [result, payoutResult] = await Promise.all([
@@ -52,7 +55,7 @@ Page({
       const rows = result.list.map(row => ({ ...row, amountText: yuan(row.amount), time: display(row.createdAt) }));
       const payouts = (payoutResult.list || []).filter(item => item.payeeType === 'provider').map(item => ({ ...item, amountText: yuan(item.amount),
         time: display(item.createdAt), stateText: this.payoutStateText(item.state) }));
-      this.context = { userId, communityId, read };
+      this.context = { userId, communityId, providerId, serviceCommunityId, read };
       this.setData({ rows: reset ? rows : [...this.data.rows, ...rows], payouts, pending: yuan(result.pending),
         settled: yuan(result.settled), available: yuan(result.available || 0), canWithdraw: result.canWithdraw === true,
         payoutEnabled: result.payoutEnabled === true, hasMore: result.hasMore, ready: true, creatingPayout: !!this.nativePayout,
@@ -63,13 +66,16 @@ Page({
       if (current()) {
         this.pageError = !reset && error.code !== 'E_FORBIDDEN';
         if (error.code === 'E_FORBIDDEN') this.clearContext();
-        else if (!reset) this.context = { userId, read };
+        else if (!reset) this.context = { userId, communityId, read };
         this.nativePayout = null;
         this.setData({ loading: false, creatingPayout: false, loadError: true, error: error.message || '收入加载失败' });
       }
     } finally {
       if (current()) { this.setData({ loading: false }); this.applyPayoutResult(); }
-      else if (pageCurrent() && userId) this.setData({ loading: false, error: '登录身份已变化，请重新加载' });
+      else if (pageCurrent() && userId) {
+        this.clearContext();
+        this.setData({ loading: false, error: '登录身份已变化，请重新加载' });
+      }
     }
   },
   payoutStateText(state) { return ({ created: '处理中', processing: '处理中', wait_user_confirm: '待确认收款',

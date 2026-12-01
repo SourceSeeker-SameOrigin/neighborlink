@@ -45,7 +45,7 @@ async function run(type, phase) {
     finishPrompt();
   }
   await pending;
-  return { type, phase, prompts, reminderCount: env.store.subscriptionReminderCount || 0,
+  return { type, phase, prompts, reminderCount: env.store['subscriptionReminderCount:a:visitReport'] || 0,
     writes: requests.filter(item =>
     item === 'order.subscribeVisitReport' || item === 'vacant.subscribeReport').length };
 }
@@ -55,13 +55,13 @@ async function run(type, phase) {
   for (const type of ['visit', 'vacant'])
     for (const phase of ['normal', 'hide', 'switch', 'refresh', 'prompt-hides']) results.push(await run(type, phase));
   for (const result of results) {
-    assert.equal(result.prompts, 1,
-      `current implementation result changed: ${result.type}/${result.phase}`);
+    assert.equal(result.prompts, ['normal', 'prompt-hides'].includes(result.phase) ? 1 : 0,
+      `stale subscription prompt opened: ${result.type}/${result.phase}`);
     assert.equal(result.writes, result.phase === 'normal' ? 1 : 0);
-    assert.equal(result.reminderCount, 1);
+    assert.equal(result.reminderCount, result.phase === 'normal' ? 1 : 0);
   }
   console.log(JSON.stringify({ scope: 'P08 actual page and subscription helper; synthetic identity and templates; no cloud writes',
     normalControls: results.filter(item => item.phase === 'normal').length,
-    stalePrompts: results.filter(item => item.phase !== 'normal' && item.prompts > 0).length,
+    stalePrompts: results.filter(item => !['normal', 'prompt-hides'].includes(item.phase) && item.prompts > 0).length,
     results }, null, 2));
 })().catch(error => { console.error(error.stack); process.exitCode = 1; });

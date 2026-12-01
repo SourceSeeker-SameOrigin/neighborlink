@@ -8,6 +8,7 @@ async function fixture(){
  const writes=[],dialogs=[],sheets=[],uploads=[];
  const env=runtime(async(n,a,d)=>{if(a==='listVisits'){if(state.readError)throw Error('synthetic read denied');return{list:[{_id:'visit-a',status:state.visitStatus}],status:state.status,entryMode:'password'};}if(['markMissed','markDone'].includes(a)){writes.push({action:a,...d});if(state.pendingWrite)return state.pendingWrite;return{};}throw Error('Unexpected API');},{media:{uploadPhotos:folder=>new Promise((resolve,reject)=>uploads.push({folder,resolve,reject})),uploadVideo:folder=>new Promise((resolve,reject)=>uploads.push({folder,resolve,reject}))}});
  env.app.globalData.user={_id:'provider-a'};
+ env.app.globalData.provider={_id:'approved-provider-a',status:'approved',communityId:'c'};
  env.wx.showModal=o=>dialogs.push(o);env.wx.showActionSheet=o=>sheets.push(o);
  const page=env.instance('miniprogram/pet/work.js');page.onLoad({id:'order-a'});await page.onShow();
  return{env,page,writes,dialogs,sheets,uploads,state,event:{currentTarget:{dataset:{id:'visit-a'}}}};

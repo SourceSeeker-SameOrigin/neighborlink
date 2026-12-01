@@ -32,8 +32,8 @@ async function check(route, action, row) {
   const result = { offsets, failedOffset, retryOffset,
     visibleRows: page.data.list.length, error: page.data.error };
   assert.equal(failedOffset, 20);
-  assert.equal(retryOffset, 0, route + ' retries page one');
-  assert.equal(page.data.list.length, 20);
+  assert.equal(retryOffset, 20, route + ' retries the failed page');
+  assert.equal(page.data.list.length, 21);
   page.onHide();
   return result;
 }
