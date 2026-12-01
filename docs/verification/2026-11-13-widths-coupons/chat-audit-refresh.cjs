@@ -42,6 +42,9 @@ function check(label, condition) {
 async function main() {
   const queue = env.instance('miniprogram/admin/reports/reports.js');
   queue.setData({ rows: cloud.data.reports });
+  queue.ownerId = 'admin';
+  queue.ownerCommunityId = 'c';
+  queue._hidden = false;
   queue.openChat({ currentTarget: { dataset: { index: 0 } } });
   const url = new URL(env.navigation[0][1], 'https://local.invalid');
   check('从举报队列进入对应案件', url.pathname === '/' + folder && url.searchParams.get('reportId') === 'case-a');

@@ -79,3 +79,5 @@ P10→P11/P12 模拟器对照：在当前 `neighborlink` 微信开发者工具�
 QA303 复跑：`node docs/verification/2026-11-18-event-management/qa303-admin-order-action-failure-feedback-repro.cjs`。P20 合成强制取消成功后重读为已取消；合成失败后重读仍待支付，但失败提示被清空。接口本地拦截，没有取消或退款真实订单。
 
 QA304 审核操作对照：`node docs/verification/2026-11-18-event-management/qa304-provider-review-stale-control.cjs`。P21 正常审核发 1 次合成请求；换管理员后旧审核按钮、换人后旧停用确认、隐藏后旧审核按钮均不发请求，4 项通过。本项不新增待决范围；QA235/QA255 的读取和撤权边界、真实审核及原生弹窗仍另行验收。
+
+2026-12-01 P27 回归：`chat-audit-refresh.cjs` 的旧夹具补齐 P26 当前已加载管理员状态后，23/23 项通过，覆盖 54 条合成消息的游标翻页、51 条首批、续页网络失败保留、被驳回案件拒绝清旧正文、隐藏及卸载后的迟到结果和审计记录。`qa186-chat-audit-identity-repro.cjs`、`qa256-chat-audit-role-repro.cjs` 同轮通过。仅合成数据和本地云函数夹具，不代表真实管理员或手机画面；此对照未新增待决事项。
