@@ -82,7 +82,8 @@ Page({
     const ad = this.data.ads.find(item => item._id === event.currentTarget.dataset.id);
     if (!ad || !ad.target) return;
     this.recordAd(event);
-    if (ad.target.type === 'page' && ad.target.path) wx.navigateTo({ url: ad.target.path });
+    if (ad.target.type === 'page' && ['/shops/list/list', '/events/list/list'].includes(ad.target.path))
+      wx.navigateTo({ url: ad.target.path });
     else if (ad.target.type === 'merchant' && ad.target.id) wx.navigateTo({ url: '/shops/detail/detail?merchantId=' + encodeURIComponent(ad.target.id) });
     else if (ad.target.type === 'event' && ad.target.id) wx.navigateTo({ url: '/events/detail/detail?id=' + encodeURIComponent(ad.target.id) });
     else wx.showToast({ title: '该广告目标暂不可用', icon: 'none' });

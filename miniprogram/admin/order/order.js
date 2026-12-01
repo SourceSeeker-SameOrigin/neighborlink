@@ -163,10 +163,23 @@ Page({
       await this.load();
     } catch (error) {
       if (this.currentOrder(sequence, true)) {
+        const ownerId = this._ownerId, ownerCommunityId = this._ownerCommunityId;
         this.setData({ busy: false, error: error.message || '操作结果待核对，请刷新订单' });
         await this.load();
+        if (!this._hidden && !this._closed && this._ownerId === ownerId &&
+            this._ownerCommunityId === ownerCommunityId && this.data.order?._id === this.orderId)
+          this.setData({ error: `操作结果未确认：${error.message || '网络异常'}。已重新核对订单状态` });
       }
     }
   },
-  preview(event) { if (this.currentOrder()) require('../../utils/media-links').preview({ current: event.currentTarget.dataset.url, urls: [event.currentTarget.dataset.url] }); }
+  preview(event) {
+    const sequence = this.sequence;
+    const current = event.currentTarget.dataset.url;
+    if (!this.currentOrder(sequence) ||
+        ![...(this.data.order?.photos || []), this.data.order?.receiptPhoto].includes(current)) return;
+    const previewSequence = this.previewSequence = (this.previewSequence || 0) + 1;
+    return require('../../utils/media-links').preview({ current, urls: [current] }, () =>
+      previewSequence === this.previewSequence && this.currentOrder(sequence) &&
+      [...(this.data.order?.photos || []), this.data.order?.receiptPhoto].includes(current));
+  }
 });

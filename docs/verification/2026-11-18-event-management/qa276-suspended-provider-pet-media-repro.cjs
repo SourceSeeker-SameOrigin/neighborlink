@@ -40,8 +40,9 @@ async function check(status, actor = 'worker') {
   assert.equal(admin.ok, true);
   assert.equal(other.ok, false);
   assert.equal(other.signedCalls, 0);
-  assert.equal(suspended.ok, true, 'record current suspended provider still reads assigned visits');
-  assert.equal(suspended.signedUrl, true, 'record current suspended provider still obtains photo URL');
+  assert.equal(suspended.ok, false, 'suspended provider cannot read assigned visits');
+  assert.equal(suspended.code, 'E_FORBIDDEN');
+  assert.equal(suspended.signedUrl, false, 'suspended provider cannot obtain a new photo URL');
   assert.equal(suspended.orderDetailCode, 'E_FORBIDDEN', 'ordinary order detail already rejects suspended provider');
   console.log(JSON.stringify({ scope: 'actual pet.listVisits; synthetic identities and media only',
     approved, suspended, owner, admin, other, realCloudCalls: 0 }, null, 2));

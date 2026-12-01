@@ -28,14 +28,14 @@ async function check(failWrite) {
   assert.equal(page.data.loading, false);
   assert.equal(page.data.doorDeliveryBusy, false);
   return { write: failWrite ? 'rejected' : 'accepted', switchValue: page.data.doorDelivery,
-    visibleError: page.data.error, writes: writes.length };
+    visibleError: page.data.error || page.data.doorDeliveryError, writes: writes.length };
 }
 
 Promise.all([check(false), check(true)]).then(results => {
   assert.equal(results[0].switchValue, true);
   assert.equal(results[0].visibleError, '');
   assert.equal(results[1].switchValue, false);
-  assert.equal(results[1].visibleError, '');
+  assert.match(results[1].visibleError, /设置未确认.*合成网络中断/);
   console.log(JSON.stringify({ scope: 'P10 actual page; synthetic consent write and readback',
     results, realConsentWrites: 0 }, null, 2));
 }).catch(error => { console.error(error.stack); process.exitCode = 1; });

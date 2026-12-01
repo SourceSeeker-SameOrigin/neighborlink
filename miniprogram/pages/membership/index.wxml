@@ -50,7 +50,7 @@
 </block>
 <block wx:if="{{item.serviceCode === 'vacant'}}">
 <view>月卡自购买日起有效 30 天；有效期内每月 1 日、15 日按小区值班时段巡检。</view>
-<picker disabled="{{recoveryPending}}" range="{{entryOptions}}" value="0" bindchange="entry">
+<picker disabled="{{recoveryPending}}" range="{{entryOptions}}" value="{{entry === 'password' ? 0 : entry === 'key_handover' ? 1 : 2}}" bindchange="entry">
 <view class="picker">入户方式：{{entryOptions[entry === 'password' ? 0 : entry === 'key_handover' ? 1 : 2]}}</view>
 </picker>
 <input wx:if="{{entry === 'password'}}" password maxlength="100" value="{{entryPassword}}" bindinput="entryPassword" placeholder="填写门锁密码"/>

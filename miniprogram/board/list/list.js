@@ -74,7 +74,13 @@ Page({
   currentList() { const user = getApp().globalData.user; return !this._hidden && !this._unloaded && this.listOwnerId === user?._id && this.listCommunityId === user?.communityId; },
   retry() { return this.load(!this.pageError); },
   bindAddress() { wx.navigateTo({ url: '/pages/bind/bind' }); },
-  create() { if (!this.currentList()) return this.bindAddress(); if (this.data.needsBinding) return this.bindAddress(); wx.navigateTo({ url: '/board/create/create?type=' + this.data.type }); },
+  create() {
+    if (this._hidden || this._unloaded || this.data.loading) return;
+    const user = getApp().globalData.user;
+    if (!user?.communityId || !user?.buildingId) return this.bindAddress();
+    if (!this.currentList() || this.data.needsBinding) return this.load(true);
+    wx.navigateTo({ url: '/board/create/create?type=' + this.data.type });
+  },
   open(event) { if (this.currentList() && this.data.posts.some(item => item._id === event.currentTarget.dataset.id)) wx.navigateTo({ url: '/board/detail/detail?id=' + encodeURIComponent(event.currentTarget.dataset.id) }); },
   more() { if (this.data.hasMore && !this.data.loading) return this.load(false); }
 });

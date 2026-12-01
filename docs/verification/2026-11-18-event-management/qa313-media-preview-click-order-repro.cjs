@@ -56,10 +56,8 @@ async function check(target) {
   assert.deepEqual(previews.map(item => item.current), ['https://synthetic.invalid/b.jpg']);
   releaseA();
   await new Promise(resolve => setTimeout(resolve, 0));
-  assert.deepEqual(previews.map(item => item.current), [
-    'https://synthetic.invalid/b.jpg', 'https://synthetic.invalid/a.jpg'
-  ]);
-  return { route: target.route, clickOrder: ['a', 'b'], previewOrder: ['b', 'a'],
+  assert.deepEqual(previews.map(item => item.current), ['https://synthetic.invalid/b.jpg']);
+  return { route: target.route, clickOrder: ['a', 'b'], previewOrder: ['b'],
     stillAuthorized: Boolean(target.route === 'P20' ? page.currentOrder() :
       target.route === 'P21' ? page.currentOwner() : page.authorized()),
     cloudRequests: env.requests.length };

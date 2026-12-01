@@ -1,6 +1,7 @@
 const entryDisplay = require('../utils/entry-display');
 const api = require('../utils/api');
 const { uploadPhotos, uploadVideo } = require('../utils/media');
+const providerSession = require('../utils/provider-session');
 Page({
   data: { busy: false, readingEntry: false, missingRecord: false, loading: true, error: '', orderId: '', visits: [], entryPassword: '' },
   onLoad(options = {}) {
@@ -17,39 +18,54 @@ Page({
   },
   onHide() { this.leavePage(); },
   onUnload() { this.visitAction = null; this.leavePage(); },
+  scopeChanged() {
+    this.taskRead = (this.taskRead || 0) + 1;
+    this.taskContext = null;
+    this.visitAction = null;
+    entryDisplay.clear(this);
+    this.setData({ loading: false, busy: false, visits: [], parentStatus: '', entryMode: '',
+      error: '登录身份或服务员资格已变化，请重新加载' });
+  },
   async load(options = {}) {
     if (options.preserveMedia !== true) this.visitAction = null;
     if (!this.orderId || !this.visible) return;
     const token = this.taskRead = (this.taskRead || 0) + 1;
     const orderId = this.orderId;
-    let userId;
+    let userId, providerId, serviceCommunityId;
+    const pageCurrent = () => this.visible && this.taskRead === token && this.orderId === orderId;
     const current = () => this.visible && this.taskRead === token && this.orderId === orderId &&
-      (!userId || getApp().globalData.user?._id === userId);
+      (!userId || providerSession.approved(getApp(), userId, providerId, serviceCommunityId));
     this.taskContext = null;
     entryDisplay.clear(this);
     this.setData({ busy: !!this.visitAction, loading: true, error: '', visits: [], parentStatus: '', entryMode: '' });
     try {
       const user = await getApp().ensureSession();
-      if (!current()) return;
       userId = user && user._id;
       if (!userId) throw new Error('登录资料暂不可用，请重试');
+      providerId = getApp().globalData.provider?._id;
+      serviceCommunityId = getApp().globalData.provider?.communityId;
       if (!current()) return;
       const result = await api.call('pet', 'listVisits', { orderId },
         { loading: false, silent: true, redirectOnForbidden: false, isActive: current });
       if (!current()) return;
       this.setData({ visits: result.list || [], parentStatus: result.status, entryMode: result.entryMode });
-      this.taskContext = { userId, orderId, read: token };
+      this.taskContext = { userId, orderId, providerId, serviceCommunityId, read: token };
     } catch (error) { if (current()) this.setData({ error: error.message || '上门清单加载失败' }); }
-    finally { if (current()) { this.setData({ loading: false }); await this.finishMedia(); } }
+    finally {
+      if (current()) { this.setData({ loading: false }); await this.finishMedia(); }
+      else if (pageCurrent() && userId) this.scopeChanged();
+    }
   },
   reveal(event) {
     if (!this.visible || this.data.loading) return;
     const context = this.taskContext;
-    if (!context || getApp().globalData.user?._id !== context.userId || this.orderId !== context.orderId) return this.load();
+    if (!context || !providerSession.approved(getApp(), context.userId, context.providerId, context.serviceCommunityId) ||
+        this.orderId !== context.orderId) return this.load();
     const visitId = event.currentTarget.dataset.id;
     if (!this.orderId || this.data.entryMode !== 'password' || !this.data.visits.some(v => v._id === visitId && v.status === 'pending')) return;
     const current = () => this.visible && this.taskContext === context && this.taskRead === context.read &&
-      getApp().globalData.user?._id === context.userId && this.orderId === context.orderId &&
+      providerSession.approved(getApp(), context.userId, context.providerId, context.serviceCommunityId) &&
+      this.orderId === context.orderId &&
       this.data.entryMode === 'password' && this.data.visits.some(v => v._id === visitId && v.status === 'pending');
     return entryDisplay.reveal(this, () => api.call('pet', 'revealEntry', { orderId: context.orderId, visitId },
       { loading: false, silent: true, redirectOnForbidden: false, isActive: current }), current, () => this.load());
@@ -59,14 +75,16 @@ Page({
     const context = this.taskContext;
     return this.visible && !this.data.loading && context &&
       context.userId === request.userId && context.orderId === request.orderId &&
-      getApp().globalData.user?._id === request.userId && this.orderId === request.orderId &&
+      providerSession.approved(getApp(), request.userId, request.providerId, request.serviceCommunityId) &&
+      this.orderId === request.orderId &&
       this.data.parentStatus === 'in_service' &&
       this.data.visits.some(v => v._id === request.visitId && v.status === 'pending');
   },
   beginAction(event) {
     if (!this.visible || this.data.loading || this.visitAction) return null;
     const context = this.taskContext;
-    if (!context || context.userId !== getApp().globalData.user?._id || context.orderId !== this.orderId) {
+    if (!context || !providerSession.approved(getApp(), context.userId, context.providerId, context.serviceCommunityId) ||
+        context.orderId !== this.orderId) {
       this.load(); return null;
     }
     const request = { ...context, visitId: event.currentTarget.dataset.id, stage: 'choice' };

@@ -45,5 +45,5 @@ Promise.all([run(false), run(true)]).then(results => {
   console.log(JSON.stringify({ scope: 'P22 actual page; synthetic role revocation and rejection; no cloud writes',
     controlDesired, revokedDesired, results }, null, 2));
   assert.equal(controlDesired, true, 'ordinary network failure should remain retryable');
-  assert.equal(revokedDesired, false, 'reproduce the revocation boundary before a decision');
+  assert.equal(revokedDesired, true, 'revocation must end loading and allow a read-only retry');
 }).catch(error => { console.error(error.stack); process.exitCode = 1; });

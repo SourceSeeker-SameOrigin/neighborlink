@@ -160,7 +160,7 @@ Page({
     return this.runAction(order, null, async (current, options) => {
       const pendingKey = 'visitReportConsentPending:' + this.orderId;
       const stored = type === 'visit' && wx.getStorageSync(pendingKey) === true;
-      const accepted = stored || (await subscriptions.request(['visitReport'])) > 0;
+      const accepted = stored || (await subscriptions.request(['visitReport'], { isActive: current })) > 0;
       if (!current()) return false;
       if (!accepted) {
         wx.showToast({ title: '未授权，报告仍可在订单详情查看', icon: 'none' });

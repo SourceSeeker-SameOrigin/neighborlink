@@ -21,8 +21,8 @@ Page({
     adSlotLabels: ['首页横幅', '需求广场顶部', '社区商家顶部'],
     adTargetTypeLabels: ['小程序页面', '商家', '活动'], adStatusLabels: ['草稿', '上线'],
     adStatusNames: { draft: '草稿', live: '上线', ended: '已结束' },
-    adPathLabels: ['社区商家列表', '商家详情', '社区活动列表', '活动详情'],
-    adPaths: ['/shops/list/list', '/shops/detail/detail', '/events/list/list', '/events/detail/detail'] },
+    adPathLabels: ['社区商家列表', '社区活动列表'],
+    adPaths: ['/shops/list/list', '/events/list/list'] },
   onLoad() { this._visible = true; return this.load(); },
   onShow() {
     if (this._wasHidden) {

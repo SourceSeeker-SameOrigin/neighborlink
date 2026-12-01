@@ -21,6 +21,7 @@
     <view class="agreement"><checkbox-group bindchange="agreementChange"><view class="agreement-inline"><label class="ui-label"><checkbox value="agree" checked="{{agreed}}" color="#1F7A5C"/></label><view class="agreement-text">我已阅读并同意 <navigator class="ui-navigator" url="/pages/legal/privacy">隐私政策</navigator> 和 <navigator class="ui-navigator" url="/pages/legal/terms">服务协议</navigator></view></view></checkbox-group></view>
     <button type="primary" bindtap="save" loading="{{saving}}" disabled="{{saving || authorizing || !agreed || (!phone && !manualPhone) || !room}}">保存门牌</button>
   </block>
+  <view class="legal-links"><navigator class="ui-navigator" url="/pages/legal/privacy">隐私政策</navigator><text>·</text><navigator class="ui-navigator" url="/pages/legal/terms">服务协议</navigator></view>
   <button class="back-home" plain bindtap="backHome">先返回首页</button>
 </view>
 <privacy-popup />

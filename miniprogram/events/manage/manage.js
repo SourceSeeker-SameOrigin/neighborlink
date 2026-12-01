@@ -33,41 +33,65 @@ Page({
     this.loadSequence = (this.loadSequence || 0) + 1;
     this.rosterSequence = (this.rosterSequence || 0) + 1;
   },
+  managementRole(user) {
+    if (user?.roles?.includes('admin')) return 'admin';
+    if (user?.roles?.includes('property')) return 'property';
+    if (user?.roles?.includes('merchant')) return 'merchant';
+    return '';
+  },
+  scopeChanged() {
+    this.invalidateReads();
+    this.scanRequest = null;
+    this.setData({ ready: false, loading: false, busy: false, scanning: false,
+      list: [], attendees: [], scanCode: '', eventLoading: false, eventMore: false,
+      rosterLoading: false, rosterMore: false, error: '登录身份、权限或管理小区已变化，请重新加载' });
+  },
   async load(resumingScan) {
     if (this.inactive) return;
     if (!resumingScan || resumingScan !== this.scanRequest) this.scanRequest = null;
     this.invalidateReads();
     const sequence = this.loadSequence;
-    let loadingUserId;
-    const current = () => !this.inactive && sequence === this.loadSequence &&
-      (!loadingUserId || getApp().globalData.user?._id === loadingUserId);
+    let loadingUserId, loadingRole, loadingCommunityId;
+    const pageCurrent = () => !this.inactive && sequence === this.loadSequence;
+    const current = () => pageCurrent() && (!loadingUserId || (
+      getApp().globalData.user?._id === loadingUserId &&
+      this.managementRole(getApp().globalData.user) === loadingRole &&
+      getApp().globalData.user?.communityId === loadingCommunityId));
     this.setData({ loading: true, ready: false, busy: false, scanning: !!this.scanRequest?.pending, recovery: '', error: '', errorFromForm: false, list: [], attendees: [], scanCode: '',
       eventOffset: 0, eventMore: false, eventLoading: false, eventError: '',
       rosterId: '', rosterTitle: '', rosterMore: false, rosterLoading: false, rosterError: '', rosterOffset: 0 });
     try {
       const user = await getApp().ensureSession();
-      if (!current()) return;
       if (!user || !user._id) throw new Error('登录状态不可用，请重试');
-      loadingUserId = user._id;
+      loadingUserId = user._id; loadingRole = this.managementRole(user); loadingCommunityId = user.communityId;
       if (!current()) return;
-      if (this.userId && this.userId !== user._id) this.setData({ ...formDefaults, communityId: '' });
+      if ((this.userId && this.userId !== user._id) ||
+          (this.ownerCommunityId && this.ownerCommunityId !== user.communityId && loadingRole !== 'admin'))
+        this.setData({ ...formDefaults, communityId: '' });
       this.userId = user._id;
       this.ownerCommunityId = user.communityId;
+      this.ownerRole = loadingRole;
       this.storageKey = 'event-creation:' + encodeURIComponent(user._id);
-      this.receipt = wx.getStorageSync(this.storageKey) || null;
+      const saved = wx.getStorageSync(this.storageKey) || null;
+      this.receipt = saved && (loadingRole === 'admin' || saved.input?.communityIds?.includes(user.communityId)) ? saved : null;
       if (this.receipt) this.setData({ ...this.receipt.form, recovery: 'lookup', recoveryTitle: this.receipt.input.title });
-      const isAdmin = user.roles.includes('admin');
+      const isAdmin = loadingRole === 'admin';
       if (!isAdmin && !user.roles.some(role => ['property', 'merchant'].includes(role))) throw new Error('仅管理员、物业或商家可管理活动');
       const communities = [];
       if (isAdmin) {
         let result;
         do {
-          result = await api.call('catalog', 'listCommunities', { offset: communities.length }, { loading: false, silent: true });
+          result = await api.call('catalog', 'listCommunities', { offset: communities.length },
+            { loading: false, silent: true, redirectOnForbidden: false, isActive: current });
+          if (!current()) return;
           communities.push(...result.list);
         } while (result.hasMore);
       } else {
         if (!user.communityId) throw new Error('尚未分配活动管理小区');
-        communities.push(await api.call('catalog', 'getCommunity', { communityId: user.communityId }, { loading: false, silent: true }));
+        const community = await api.call('catalog', 'getCommunity', { communityId: user.communityId },
+          { loading: false, silent: true, redirectOnForbidden: false, isActive: current });
+        if (!current()) return;
+        communities.push(community);
       }
       if (!current() || getApp().globalData.user?._id !== user._id) return;
       const selectedId = isAdmin ? this.receipt?.input.communityIds[0] || this.data.communityId || user.communityId : user.communityId;
@@ -75,23 +99,31 @@ Page({
       const communityId = (communities[communityIndex] || {})._id || '';
       this.setData({ isAdmin, communities, communityIndex, communityId });
       if (!communityId) throw new Error('请先配置并选择管理小区');
-      const result = await api.call('event', 'adminList', { communityId }, { loading: false, silent: true });
+      const result = await api.call('event', 'adminList', { communityId },
+        { loading: false, silent: true, redirectOnForbidden: false, isActive: current });
       if (!current() || getApp().globalData.user?._id !== user._id) return;
       this.setData({ list: result.list, ready: true,
         eventOffset: result.list.length, eventMore: result.hasMore === true && result.list.length > 0 });
       if (this.receipt) await this.lookupPending(current);
     } catch (error) { if (current()) this.setData({ error: error.message || '活动管理加载失败' }); }
-    finally { if (current()) this.setData({ loading: false }); }
+    finally {
+      if (current()) this.setData({ loading: false });
+      else if (pageCurrent() && loadingUserId) this.scopeChanged();
+    }
   },
   readCurrent() {
     const user = getApp().globalData.user;
-    return !this.inactive && this.data.ready && !this.data.loading &&
-      !!this.userId && user?._id === this.userId && user.communityId === this.ownerCommunityId;
+    const valid = !this.inactive && this.data.ready && !this.data.loading &&
+      !!this.userId && user?._id === this.userId && user.communityId === this.ownerCommunityId &&
+      this.managementRole(user) === this.ownerRole && !!this.ownerRole &&
+      (this.ownerRole === 'admin' || this.data.communityId === this.ownerCommunityId);
+    if (!valid && this.data.ready && !this.inactive) this.scopeChanged();
+    return valid;
   },
   async loadMoreEvents() {
     const { ready, communityId, eventOffset, eventMore, eventLoading } = this.data;
     if (this.inactive || !ready || !eventMore || eventLoading) return;
-    if (!this.readCurrent()) return this.load();
+    if (!this.readCurrent()) return;
     const sequence = this.loadSequence;
     const current = () => this.readCurrent() && sequence === this.loadSequence &&
       communityId === this.data.communityId;
@@ -111,7 +143,7 @@ Page({
     }
   },
   async chooseCommunity(event) {
-    if (!this.data.isAdmin || this.data.loading || this.data.busy || this.receipt) return;
+    if (!this.readCurrent() || !this.data.isAdmin || this.data.loading || this.data.busy || this.receipt) return;
     const community = this.data.communities[Number(event.detail.value)];
     if (!community || community._id === this.data.communityId) return;
     this.setData({ communityId: community._id });
@@ -124,7 +156,7 @@ Page({
   async retryCancellation(event) { await this.action('retryCancellation', event.currentTarget.dataset.id); },
   async action(action, eventId) {
     if (this.inactive || this.data.busy || this.data.loading || !this.data.ready) return;
-    if (!this.userId || getApp().globalData.user?._id !== this.userId) return this.load();
+    if (!this.readCurrent()) return;
     const item = this.data.list.find(row => row._id === eventId);
     const allowed = item && (action === 'publish' ? item.status === 'draft' :
       action === 'cancelEvent' || action === 'checkin' ? item.status === 'published' :
@@ -132,7 +164,7 @@ Page({
     if (!allowed) return this.setData({ error: '活动状态已变化，请重新读取后操作', errorFromForm: false });
     if (action === 'checkin' && !this.data.scanCode) return this.setData({ error: '请先扫描活动签到码', errorFromForm: false });
     const sequence = this.loadSequence, userId = this.userId, communityId = this.data.communityId;
-    const current = () => !this.inactive && this.data.ready && !this.data.loading && sequence === this.loadSequence &&
+    const current = () => this.readCurrent() && sequence === this.loadSequence &&
       this.data.communityId === communityId && getApp().globalData.user?._id === userId;
     const payload = { eventId, ...(action === 'checkin' ? { checkinCode: this.data.scanCode } : {}) };
     this.setData({ busy: true, error: '', errorFromForm: false });
@@ -156,7 +188,7 @@ Page({
   },
   canEditCreation() {
     return !this.inactive && this.data.ready && !this.data.loading && !this.data.busy &&
-      getApp().globalData.user?._id === this.userId && (!this.receipt || this.data.recovery === 'confirm');
+      this.readCurrent() && (!this.receipt || this.data.recovery === 'confirm');
   },
   input(event) {
     const field = event.currentTarget.dataset.field;
@@ -179,7 +211,7 @@ Page({
   },
   newActivity() {
     if (this.inactive || this.data.busy || this.data.loading || this.data.recovery !== 'done' ||
-      getApp().globalData.user?._id !== this.userId) return;
+      !this.readCurrent()) return;
     const saved = wx.getStorageSync(this.storageKey);
     if (saved?.requestId !== this.receipt?.requestId) return this.load();
     wx.removeStorageSync(this.storageKey);
@@ -205,9 +237,9 @@ Page({
   },
   async createActivity() {
     if (this.inactive || this.data.busy || this.data.loading || !this.data.ready || !this.data.communityId || this.data.recovery === 'done') return;
-    if (!this.userId || getApp().globalData.user?._id !== this.userId) return this.load();
+    if (!this.readCurrent()) return;
     const sequence = this.loadSequence, userId = this.userId;
-    const current = () => !this.inactive && sequence === this.loadSequence && getApp().globalData.user?._id === userId;
+    const current = () => this.readCurrent() && sequence === this.loadSequence && getApp().globalData.user?._id === userId;
     const options = { silent: true, redirectOnForbidden: false, isActive: current };
     this.setData({ busy: true, error: '', errorFromForm: true });
     try {

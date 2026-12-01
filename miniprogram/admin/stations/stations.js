@@ -83,7 +83,10 @@ Page({
     try {
       await api.call('station', 'reviewApplication', { applicationId: row._id, status, reviewNote },
         { silent: true, redirectOnForbidden: false, isActive: () => this.currentOwner(sequence) });
-      if (!this.currentOwner(sequence)) return;
+      if (!this.currentOwner(sequence)) {
+        if (!this._hidden && !this._closed && this.sequence === sequence) this.invalidateIdentity();
+        return;
+      }
       wx.showToast({ title: status === 'approved' ? '已通过' : '已拒绝', icon: 'success' });
       this.setData({ busy: false });
       await this.load(true);
@@ -91,7 +94,7 @@ Page({
       if (this.currentOwner(sequence)) {
         this.setData({ busy: false, error: error.message || '审核结果待核对' });
         await this.load(true);
-      }
+      } else if (!this._hidden && !this._closed && this.sequence === sequence) this.invalidateIdentity();
     }
   }
 });

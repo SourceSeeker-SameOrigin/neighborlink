@@ -15,6 +15,7 @@ async function run(phase) {
     return visits;
   });
   env.app.globalData.user = phase === 'first-session' ? null : first;
+  env.app.globalData.provider = { _id: 'approved-provider-a', status: 'approved', communityId: 'community-a' };
   env.app.ensureSession = phase === 'first-session'
     ? () => new Promise(resolve => { resolveSession = resolve; }) : async () => first;
   const page = env.instance('miniprogram/pet/work.js');
@@ -71,7 +72,7 @@ async function runRevokedAfterLoad() {
   results.push(await runRevokedAfterLoad());
   const failed = results.filter(result => !result.desired);
   assert.equal(results.length, 4);
-  assert.equal(failed.length, 3, 'record the three current P52 session and qualification gaps');
+  assert.equal(failed.length, 0, 'session races and qualification changes must be protected');
   console.log(JSON.stringify({ scope: 'P52 actual page; synthetic providers; no cloud calls',
-    controlsPassed: 1, boundariesFailed: 3, failed }, null, 2));
+    controlsPassed: 4, boundariesFailed: 0, failed }, null, 2));
 })().catch(error => { console.error(error.stack); process.exitCode = 1; });

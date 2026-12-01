@@ -13,8 +13,8 @@ const cases = [
 ];
 
 async function check(item) {
-  assert(admin.data.adPaths.includes(item.path), item.path + ' is selectable in P29');
-  assert(allowedPaths.includes("'" + item.path + "'"), item.path + ' is allowed by content.saveAd');
+  assert(!admin.data.adPaths.includes(item.path), item.path + ' must require a typed target ID');
+  assert(!allowedPaths.includes("'" + item.path + "'"), item.path + ' must be rejected by content.saveAd');
   const env = runtime(async (name, action) => {
     if (name === 'catalog' && action === 'getCommunity') return {
       _id: 'synthetic-community', enabledFeatures: { ads: true, merchants: true, events: true } };
@@ -28,13 +28,13 @@ async function check(item) {
   const home = env.instance('miniprogram/pages/index/index.js');
   await home.onShow();
   home.openAd({ type: 'tap', currentTarget: { dataset: { id: 'synthetic-ad' } } });
-  assert.deepEqual(env.navigation, [['navigateTo', item.path]]);
+  assert.deepEqual(env.navigation, []);
   const detail = env.instance(item.route);
   detail.onLoad({});
   assert.equal(detail.data.missingRecord, true);
   assert.equal(env.requests.some(request => request[1] === 'servicesForMerchant' || request[1] === 'detail'), false);
   return { path: item.path, requiredParameter: item.key,
-    observedDestination: '缺少记录编号', businessDetailReads: 0 };
+    observedDestination: '目标需更新', businessDetailReads: 0 };
 }
 
 async function typedControl(item, type) {

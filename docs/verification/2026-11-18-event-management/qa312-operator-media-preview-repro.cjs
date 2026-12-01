@@ -1,4 +1,4 @@
-// Actual P46/P20/P21 pages and media-links; synthetic URLs only, no CloudBase calls.
+// Actual P46/P20/P21 pages and media-links; stale callbacks must be ignored.
 const assert = require('node:assert/strict');
 const { runtime } = require('../2026-11-09-remediation/page-fixture.cjs');
 
@@ -14,9 +14,10 @@ const pages = [
   },
   {
     route: 'P20', file: 'miniprogram/admin/order/order.js',
-    setup(page, id) {
+    setup(page, id, fileId) {
       page.onLoad({ id }); page._ownerId = 'owner-a'; page._ownerCommunityId = 'community-a';
-      page._ownerRole = 'admin'; page.sequence = 1; page.setData({ order: { _id: id }, readOnly: false });
+      page._ownerRole = 'admin'; page.sequence = 1;
+      page.setData({ order: { _id: id, photos: [fileId] }, readOnly: false });
     },
     active: page => page.currentOrder(),
     leave: page => page.onHide()
@@ -60,8 +61,8 @@ async function check(target, boundary, outcome) {
   if (boundary !== 'normal') assert.ok(!target.active(page));
   release();
   await new Promise(resolve => setTimeout(resolve, 0));
-  assert.equal(previews.length, outcome === 'success' ? 1 : 0);
-  assert.equal(toasts.length, outcome === 'error' ? 1 : 0);
+  assert.equal(previews.length, boundary === 'normal' && outcome === 'success' ? 1 : 0);
+  assert.equal(toasts.length, boundary === 'normal' && outcome === 'error' ? 1 : 0);
   return { route: target.route, boundary, outcome, previewCalls: previews.length, toastCalls: toasts.length,
     pageStillAuthorized: Boolean(target.active(page)), cloudRequests: env.requests.length };
 }

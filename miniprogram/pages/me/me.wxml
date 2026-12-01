@@ -7,7 +7,7 @@
     <navigator class="profile-address" url="/pages/bind/bind"><image src="/assets/icons/home.png" class="address-icon"/><view class="menu-copy"><view class="profile-card-title">{{user.buildingId ? '我的服务门牌' : '完善服务资料'}}</view><view class="muted">{{community.name || '绑定门牌后使用本小区服务'}}</view><view wx:if="{{user.buildingId}}">{{user.buildingName}} {{user.unit}} {{user.room}}</view><view wx:if="{{user.phone}}" class="muted">{{user.phone}} · {{user.phoneVerified ? '微信授权' : '未验证联系电话'}}</view></view><text class="profile-action">{{user.buildingId ? '修改' : '去完善'}}</text></navigator>
     <view class="section-title">我的服务</view>
     <view class="account-grid"><navigator class="account-item" url="/pages/orders/list" open-type="switchTab"><image class="menu-icon" src="/assets/icons/orders.png"/>我的订单</navigator><navigator class="account-item" url="/pages/membership/index"><image class="menu-icon" src="/assets/icons/ticket.png"/>我的月卡</navigator><navigator class="account-item" url="/pages/bind/bind"><image class="menu-icon" src="/assets/icons/pin.png"/>服务地址</navigator><button class="account-item" bindtap="callHotline"><image class="menu-icon" src="/assets/icons/support.png"/>联系客服</button></view>
-    <view wx:if="{{community.features.stationDelivery}}" class="card"><text>快递默认送上门</text><switch checked="{{doorDelivery}}" disabled="{{doorDeliveryBusy}}" bindchange="doorDeliveryChange"/><view class="muted">开启后表示同意驿站将快递送到门口，可随时关闭。</view></view>
+    <view wx:if="{{community.features.stationDelivery}}" class="card"><text>快递默认送上门</text><switch checked="{{doorDelivery}}" disabled="{{doorDeliveryBusy}}" bindchange="doorDeliveryChange"/><view class="muted">开启后表示同意驿站将快递送到门口，可随时关闭。</view><view wx:if="{{doorDeliveryError}}" class="error">{{doorDeliveryError}}</view></view>
     <navigator wx:if="{{community.enabledFeatures.board}}" class="card" url="/board/list/list">需求广场 ›</navigator>
     <navigator wx:if="{{community.enabledFeatures.idle}}" class="card" url="/idle/mine/mine">我的闲置 ›</navigator>
     <navigator wx:if="{{community.enabledFeatures.chat}}" class="card" url="/chat/list/list">站内消息<text wx:if="{{unreadTotal}}"> · {{unreadTotal}} 条未读</text> ›</navigator>
@@ -26,7 +26,7 @@
       <button class="menu-row workspace-row" data-code="property" bindtap="openWorkspace"><image class="menu-icon" src="/assets/icons/home.png"/><view class="menu-copy"><view>物业后台</view><view class="muted">{{isProperty ? '查看本小区订单与分成' : '需核验物业身份 · 查看条件'}}</view></view><text class="chevron">›</text></button>
     </view>
 
-    <view class="legal-menu"><navigator class="menu-row" url="/pages/legal/privacy"><image class="menu-icon" src="/assets/icons/shield.png"/><text>隐私政策</text><text class="chevron">›</text></navigator><navigator class="menu-row" url="/pages/legal/terms"><image class="menu-icon" src="/assets/icons/legal.png"/><text>服务协议</text><text class="chevron">›</text></navigator></view><view class="page-footer">邻里互助，安心到家</view>
   </block>
+  <view class="legal-menu"><navigator class="menu-row" url="/pages/legal/privacy"><image class="menu-icon" src="/assets/icons/shield.png"/><text>隐私政策</text><text class="chevron">›</text></navigator><navigator class="menu-row" url="/pages/legal/terms"><image class="menu-icon" src="/assets/icons/legal.png"/><text>服务协议</text><text class="chevron">›</text></navigator></view><view class="page-footer">邻里互助，安心到家</view>
 </view>
 <privacy-popup />

@@ -2,12 +2,13 @@ const api = require('../../utils/api');
 const { yuan } = require('../../utils/money');
 const { slotText } = require('../../utils/time');
 const subscriptions = require('../../utils/subscriptions');
+const providerSession = require('../../utils/provider-session');
 Page({
   data: { ready: false, loading: false, busy: false, error: '', tasks: [], hasMore: true, stationDeliveryEnabled: false },
   onShow() {
     this.visible = true;
     clearInterval(this.timer);
-    const loading = this.load(true);
+    const loading = this.load(true, true);
     this.timer = setInterval(() => { if (!this.data.loading && !this.data.busy) this.load(true); }, 15000);
     return loading;
   },
@@ -22,22 +23,22 @@ Page({
     return Boolean(context && this.visible && this.read === context.read &&
       getApp().globalData.user?._id === context.userId &&
       getApp().globalData.user?.communityId === context.communityId &&
-      getApp().globalData.user?.roles?.includes('provider'));
+      providerSession.approved(getApp(), context.userId, context.providerId, context.serviceCommunityId));
   },
   onReachBottom() { if (this.data.hasMore && !this.data.loading) this.load(); },
   more() { return this.load(); },
   retry() { return this.load(!this.pageError); },
-  async load(reset = false) {
+  async load(reset = false, refreshStatus = false) {
     if (!this.visible || (!reset && (this.data.loading || this.data.busy || !this.data.hasMore))) return;
     if (!reset && !this.current(this.context)) return this.load(true);
     if (reset) this.clearContext();
     else { this.operation = null; this.read++; }
     const read = this.read;
-    let userId, communityId;
+    let userId, communityId, providerId, serviceCommunityId;
     const pageCurrent = () => this.visible && this.read === read;
     const current = () => pageCurrent() && (!userId || (getApp().globalData.user?._id === userId &&
       getApp().globalData.user?.communityId === communityId &&
-      getApp().globalData.user?.roles?.includes('provider')));
+      providerSession.approved(getApp(), userId, providerId, serviceCommunityId)));
     this.pageError = false;
     this.setData({ loading: true, ready: false, error: '' });
     try {
@@ -45,8 +46,23 @@ Page({
       if (!current()) return;
       userId = user?._id; communityId = user?.communityId;
       if (!userId) throw Error('登录资料暂不可用，请重试');
-      if (!user?.roles?.includes('provider') || !getApp().globalData.user?.roles?.includes('provider'))
+      if (!providerSession.approved(getApp(), userId))
         throw Error('登录身份已变化，请重新加载');
+      providerId = getApp().globalData.provider._id;
+      serviceCommunityId = getApp().globalData.provider.communityId;
+      let status = this.statusContext;
+      if (refreshStatus || !status || status.providerId !== providerId ||
+          status.serviceCommunityId !== serviceCommunityId) {
+        const result = await api.call('provider', 'myStatus', {},
+          { loading: false, silent: true, redirectOnForbidden: false, isActive: current });
+        if (!current()) return;
+        if (result.provider?.status !== 'approved' || result.provider?._id !== providerId ||
+            result.provider?.communityId !== serviceCommunityId)
+          throw Error('服务员资格已变化，请重新加载');
+        status = { providerId, serviceCommunityId,
+          stationDeliveryEnabled: result.stationDeliveryEnabled === true };
+        this.statusContext = status;
+      }
       if (!current()) return;
       let nextOffset = reset ? 0 : this.nextOffset;
       let hasMore = true;
@@ -67,19 +83,22 @@ Page({
       const tasks = found.filter(item => !seen.has(item._id)).map(item => ({ ...item,
         income: yuan(item.estimatedIncome), slotText: slotText(item.slot) }));
       this.nextOffset = nextOffset;
-      this.context = { userId, communityId, read };
+      this.context = { userId, communityId, providerId, serviceCommunityId, read };
       this.setData({ tasks: reset ? tasks : [...this.data.tasks, ...tasks], hasMore, ready: true,
-        stationDeliveryEnabled: Boolean(getApp().globalData.community?.features?.stationDelivery) });
+        stationDeliveryEnabled: status.stationDeliveryEnabled });
     } catch (error) {
       if (current()) {
         this.pageError = !reset && error.code !== 'E_FORBIDDEN';
         if (error.code === 'E_FORBIDDEN') this.clearContext();
-        else if (!reset) this.context = { userId, read };
+        else if (!reset) this.context = { userId, communityId, read };
         this.setData({ loading: false, error: error.message || '任务加载失败' });
       }
     } finally {
       if (current()) this.setData({ loading: false });
-      else if (pageCurrent() && userId) this.setData({ loading: false, error: '登录身份已变化，请重新加载' });
+      else if (pageCurrent() && userId) {
+        this.clearContext();
+        this.setData({ loading: false, error: '登录身份已变化，请重新加载' });
+      }
     }
   },
   async accept(event) {

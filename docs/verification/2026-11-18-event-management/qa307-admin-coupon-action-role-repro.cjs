@@ -28,7 +28,11 @@ async function run(phase) {
   await pending;
   if (phase === 'hidden') {
     await page.onShow();
-    await page.toggleStatus({ currentTarget: { dataset: { index: 0 } } });
+    assert.equal(page.data.saving, false);
+    const retry = page.toggleStatus({ currentTarget: { dataset: { index: 0 } } });
+    await tick();
+    release();
+    await retry;
   }
   return { phase, rows: page.data.rows.length, saving: page.data.saving,
     error: page.data.error, writes: env.requests.filter(item => item[1] === 'saveTemplate').length };
@@ -38,8 +42,8 @@ async function run(phase) {
   const results = [await run('normal'), await run('hidden'), await run('changed')];
   assert.equal(results[0].saving, false);
   assert.equal(results[1].rows, 1);
-  assert.equal(results[1].saving, true);
-  assert.equal(results[1].writes, 1);
+  assert.equal(results[1].saving, false);
+  assert.equal(results[1].writes, 2);
   assert.equal(results[2].rows, 0);
   assert.equal(results[2].saving, false);
   assert.match(results[2].error, /身份已变化/);

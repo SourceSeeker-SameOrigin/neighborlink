@@ -105,7 +105,7 @@ async function moderateContent(event, { user }) {
   });
 }
 
-const AD_PATHS = new Set(['/shops/list/list', '/shops/detail/detail', '/events/list/list', '/events/detail/detail']);
+const AD_PATHS = new Set(['/shops/list/list', '/events/list/list']);
 function dateValue(value, label) {
   const date = value instanceof Date ? value : new Date(value);
   ensure(Number.isFinite(date.getTime()), label + '格式不正确');

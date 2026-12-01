@@ -19,6 +19,7 @@ async function run(route, oldOutcome, routeOptions = options, oldPayload = { lis
   env.app.globalData.user = { _id: 'synthetic-user', communityId: 'synthetic-community',
     buildingId: 'synthetic-building', buildingName: '合成楼栋', unit: '1', room: '101',
     roles: ['resident', 'admin', 'property', 'merchant', 'provider', 'station'] };
+  env.app.globalData.provider = { _id: 'synthetic-provider', status: 'approved', communityId: 'synthetic-community' };
   Object.assign(env.wx, nativeStubs);
   const page = env.instance('miniprogram/' + route + '.js');
   const oldPageJobs = [];
@@ -84,16 +85,14 @@ async function run(route, oldOutcome, routeOptions = options, oldPayload = { lis
   assert.equal(results.length, 138);
   const compared = results.filter(row => row.oldReads && row.newReads);
   const affected = compared.filter(row => row.writes || row.navigation || row.extraRequests || row.stuck || row.rejected.length);
-  assert.equal(compared.length, 122);
-  assert.deepEqual(affected.map(row => row.route + ':' + row.oldOutcome), ['chat/room/room:success']);
-  assert.equal(affected[0].messagesAfterOld, 0, 'old chat response does not expose messages');
-  assert.notEqual(affected[0].errorBeforeOld, affected[0].errorAfterOld, 'old chat response overwrites current error');
+  assert.equal(compared.length, 128);
+  assert.deepEqual(affected.map(row => row.route + ':' + row.oldOutcome), []);
   const oldOpen = await run('chat/room/room', 'success', { orderId: 'synthetic-order' },
     { conversationId: 'synthetic-conversation' });
   assert.equal(oldOpen.oldReads, 1);
   assert.equal(oldOpen.newReads, 1);
-  assert.notEqual(oldOpen.errorBeforeOld, oldOpen.errorAfterOld,
-    'old chat.open response also overwrites current error after return');
+  assert.equal(oldOpen.errorBeforeOld, oldOpen.errorAfterOld,
+    'old chat.open response must preserve current error after return');
   const chatSuccess = await run('chat/room/room', 'success', options,
     { list: [{ _id: 'old-message', createdAt: '2026-11-29T00:00:00Z' }], unread: 0,
       firstId: 'old-message', lastId: 'old-message', readOnly: false },
@@ -101,10 +100,10 @@ async function run(route, oldOutcome, routeOptions = options, oldPayload = { lis
       unread: 0, firstId: 'new-message', lastId: 'new-message', readOnly: false });
   assert.equal(chatSuccess.messagesBeforeOld, 1, 'new chat read displays its message');
   assert.equal(chatSuccess.readyBeforeOld, true);
-  assert.equal(chatSuccess.messagesAfterOld, 0, 'old chat result clears the new message');
-  assert.equal(chatSuccess.readyAfterOld, false);
+  assert.equal(chatSuccess.messagesAfterOld, 1, 'old chat result must preserve the new message');
+  assert.equal(chatSuccess.readyAfterOld, true);
   const skippedRoutes = [...new Set(results.filter(row => !row.oldReads || !row.newReads).map(row => row.route))];
-  assert.equal(skippedRoutes.length, 8);
+  assert.equal(skippedRoutes.length, 5);
   console.log(JSON.stringify({ pages: routes.length, compared: compared.length,
     skippedRoutes, affected, oldOpen, chatSuccess }, null, 2));
 })().catch(error => { console.error(error.stack); process.exitCode = 1; });

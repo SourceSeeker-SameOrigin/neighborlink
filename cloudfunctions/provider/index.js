@@ -56,9 +56,11 @@ async function myStatus(event, { openid }) {
     db.collection('orders').where({ providerId: provider._id, completedAt: command.gte(start).and(command.lt(addDays(start, 1))) }).count(),
     server.all('ledger', { providerId: provider._id, createdAt: command.gte(start).and(command.lt(addDays(start, 1))) })
   ]);
-  const config = await server.config();
+  const [config, community] = await Promise.all([server.config(),
+    provider.communityId ? server.get('communities', provider.communityId) : Promise.resolve(null)]);
   return { provider: providerView(provider), templateIds: publicTemplates(config), todayCount: done.total,
-    todayIncome: ledger.reduce((sum, row) => sum + row.amounts.provider + row.amounts.goods, 0) };
+    todayIncome: ledger.reduce((sum, row) => sum + row.amounts.provider + row.amounts.goods, 0),
+    stationDeliveryEnabled: provider.status === 'approved' && isEnabled('stationDelivery', config, community) };
 }
 
 async function setDuty(event, { openid }) {

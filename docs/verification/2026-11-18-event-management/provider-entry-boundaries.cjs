@@ -4,12 +4,13 @@ const assert = require('assert');
 const results = [];
 const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 const deferred = () => { let resolve, reject; const promise = new Promise((r, j) => { resolve = r; reject = j; }); return { promise, resolve, reject }; };
-const status = id => ({ provider: { _id: id, status: 'approved', onDuty: true }, todayCount: 1, todayIncome: 100 });
+const status = id => ({ provider: { _id: id, status: 'approved', onDuty: true, communityId: 'c' }, todayCount: 1, todayIncome: 100 });
 const task = id => ({ _id: id, pricing: { payAmount: 100, goodsCap: 0 }, slot: {}, createdAt: Date.now() });
 function fixture(route) {
   let handler = async (n, a) => a === 'myStatus' ? status('provider-a') : { list: [task('task-a')], hasMore: false };
   const env = runtime((...args) => handler(...args));
-  env.app.globalData.user = { _id: 'provider-a', roles: ['provider'] };
+  env.app.globalData.user = { _id: 'provider-a', roles: ['resident'], communityId: 'home' };
+  env.app.globalData.provider = { _id: 'provider-a', status: 'approved', communityId: 'c' };
   const page = env.instance('miniprogram/provider/' + route + '/' + route + '.js');
   page.visible = true;
   return { env, page, use: fn => { handler = fn; } };
@@ -33,9 +34,9 @@ async function test(name, body) {
   });
   await test('workbench-latest-response-wins', async record => {
     const f = fixture('workbench'), wait = deferred(); let reads = 0;
-    f.use(async (n, a) => a === 'myStatus' ? (++reads === 1 ? wait.promise : status('new-provider')) : { list: [], hasMore: false });
+    f.use(async (n, a) => a === 'myStatus' ? (++reads === 1 ? wait.promise : { ...status('provider-a'), provider: { ...status('provider-a').provider, realName: 'new-provider' } }) : { list: [], hasMore: false });
     const old = f.page.load(); await flush(); await f.page.load(); wait.resolve(status('old-provider')); await old;
-    record({ provider: f.page.data.provider?._id }); assert.equal(f.page.data.provider._id, 'new-provider');
+    record({ provider: f.page.data.provider?.realName }); assert.equal(f.page.data.provider.realName, 'new-provider');
   });
   for (const leave of ['onHide', 'onUnload']) await test('workbench-late-read-' + leave, async record => {
     const f = fixture('workbench'), wait = deferred(); f.use(async () => wait.promise);
@@ -133,8 +134,8 @@ async function test(name, body) {
       f.env.wx.requestSubscribeMessage = o => { prompts++; o.success({ template: 'accept' }); };
       f.use(async (n, a) => a === 'subscriptionTemplates' ? { newTask: 'template' } : a === 'myStatus' ? status('provider-a') : a === 'accept' ? { orderId: 'task-a' } : { list: [], hasMore: false });
       await (route === 'hall' ? act(f) : f.page.duty({ detail: { value: true } }));
-      record({ prompts, count: f.env.store.subscriptionReminderCount });
-      assert.equal(prompts, 1); assert.equal(f.env.store.subscriptionReminderCount, 1);
+      record({ prompts, count: f.env.store['subscriptionReminderCount:provider-a:newTask'] });
+      assert.equal(prompts, 1); assert.equal(f.env.store['subscriptionReminderCount:provider-a:newTask'], 1);
     });
     for (const stage of ['templates', 'authorization']) await test(route + '-late-subscription-' + stage, async record => {
       const f = fixture(route), wait = deferred(); await read(f); let prompts = 0, dialog;
@@ -143,8 +144,8 @@ async function test(name, body) {
       const op = route === 'hall' ? act(f) : f.page.duty({ detail: { value: true } }); await flush();
       f.page.onHide();
       if (stage === 'templates') wait.resolve({ newTask: 'template' }); else dialog.success({ template: 'accept' });
-      await op; record({ prompts, count: f.env.store.subscriptionReminderCount || 0, navigation: f.env.navigation.length });
-      assert.equal(prompts, stage === 'templates' ? 0 : 1); assert.equal(f.env.store.subscriptionReminderCount || 0, 0); assert.equal(f.env.navigation.length, 0);
+      await op; record({ prompts, count: f.env.store['subscriptionReminderCount:provider-a:newTask'] || 0, navigation: f.env.navigation.length });
+      assert.equal(prompts, stage === 'templates' ? 0 : 1); assert.equal(f.env.store['subscriptionReminderCount:provider-a:newTask'] || 0, 0); assert.equal(f.env.navigation.length, 0);
     });
   }
   await test('subscriptions-legacy-caller-compatible', async record => {

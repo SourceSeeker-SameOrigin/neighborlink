@@ -56,9 +56,9 @@ const tick = async () => { for (let i = 0; i < 20; i++) await Promise.resolve();
   lateReview.env.app.globalData.user = user('b');
   lateReview.getRelease()('success');
   await pendingReview;
-  assert.equal(lateReview.page.data.error, '');
-  assert.equal(lateReview.page.data.rows.length, 1);
-  assert.equal(lateReview.page.data.busy, true);
+  assert.match(lateReview.page.data.error, /身份已变化/);
+  assert.equal(lateReview.page.data.rows.length, 0);
+  assert.equal(lateReview.page.data.busy, false);
 
   const lateFailure = await setup('resolveReport');
   const pendingFailure = lateFailure.page.resolve(event({ index: 0, status: 'upheld' }));
@@ -67,8 +67,8 @@ const tick = async () => { for (let i = 0; i < 20; i++) await Promise.resolve();
   lateFailure.env.app.globalData.user = user('b');
   lateFailure.getRelease()('failure');
   await pendingFailure;
-  assert.equal(lateFailure.page.data.rows.length, 1);
-  assert.equal(lateFailure.page.data.busy, true);
+  assert.equal(lateFailure.page.data.rows.length, 0);
+  assert.equal(lateFailure.page.data.busy, false);
 
   const lateModerationRole = await setup('moderateContent');
   const pendingModerationRole = lateModerationRole.page.moderate(event({ index: 0, kind: 'hide' }));
@@ -77,8 +77,8 @@ const tick = async () => { for (let i = 0; i < 20; i++) await Promise.resolve();
   lateModerationRole.env.app.globalData.user = user('b');
   lateModerationRole.getRelease()('success');
   await pendingModerationRole;
-  assert.equal(lateModerationRole.page.data.rows.length, 1);
-  assert.equal(lateModerationRole.page.data.busy, true);
+  assert.equal(lateModerationRole.page.data.rows.length, 0);
+  assert.equal(lateModerationRole.page.data.busy, false);
 
   const lateModeration = await setup('moderateContent');
   const pendingModeration = lateModeration.page.moderate(event({ index: 0, kind: 'hide' }));

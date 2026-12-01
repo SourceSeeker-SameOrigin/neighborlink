@@ -26,9 +26,10 @@ async function check(entry, expected) {
 
   const changed = await setup();
   changed.env.app.globalData.user = resident('b');
-  changed.page[entry]();
+  await changed.page[entry]();
   const staleUrl = changed.env.navigation.at(-1)?.[1] || '';
-  await changed.page.onShow();
+  assert.equal(changed.page.data.needsBinding, false);
+  assert.equal(changed.page.listOwnerId, 'b');
   changed.page[entry]();
   const refreshedUrl = changed.env.navigation.at(-1)?.[1] || '';
 
@@ -38,7 +39,7 @@ async function check(entry, expected) {
   const unboundUrl = unbound.env.navigation.at(-1)?.[1] || '';
 
   assert.match(normalUrl, expected);
-  assert.equal(staleUrl, '/pages/bind/bind');
+  assert.equal(staleUrl, '');
   assert.match(refreshedUrl, expected);
   assert.equal(unboundUrl, '/pages/bind/bind');
   return { entry, normalUrl, staleUrl, refreshedUrl, unboundUrl };

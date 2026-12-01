@@ -30,7 +30,12 @@ async function run() {
   const env = runtime((name, action) => {
     calls.push(name + '.' + action);
     if (action === 'myStatus') return { provider: login.data.provider, todayIncome: 0, todayCount: 0 };
-    if (action === 'myTasks') return { list: [], hasMore: false };
+    if (action === 'myTasks' || action === 'hall') return { list: [], hasMore: false };
+    if (name === 'order' && action === 'detail') return { _id: 'synthetic-order', status: 'accepted',
+      serviceCode: 'garbage', detail: {}, pricing: { goodsCap: 0 }, slot: {}, canShareLocation: false };
+    if (name === 'provider' && action === 'earnings') return { list: [], hasMore: false, pending: 0,
+      settled: 0, available: 0, canWithdraw: false, payoutEnabled: false };
+    if (name === 'payout' && action === 'list') return { list: [], hasMore: false };
     throw Error('unexpected API call: ' + name + '.' + action);
   });
   env.app.globalData.user = login.data.profile;
@@ -41,12 +46,12 @@ async function run() {
     if (route === 'task/task') page.onLoad({ id: 'synthetic-order' });
     await page.onShow();
     const ready = route === 'task/task' ? page.data.taskReady : page.data.ready;
-    assert.equal(ready, false, route + ' should not be ready');
-    assert.match(page.data.error, /登录(身份|资料)已变化/, route + ' rejects approved profile');
+    assert.equal(ready, true, route + ' should accept approved provider profile');
+    assert.equal(page.data.error, '', route + ' should load without error');
     pages.push({ route, ready, error: page.data.error });
     page.onHide();
   }
-  assert.deepEqual(calls, [], 'four pages blocked before business read');
+  assert.ok(calls.includes('provider.myStatus'), 'approved provider reaches business read');
   console.log(JSON.stringify({ scope: 'actual admin review, user login, workbench page; synthetic records',
     approved: db.data.providers[0].status, loginRoles: login.data.profile.roles,
     serverStatus: serverStatus.data.provider.status, serverTasks: serverTasks.data.list.length,

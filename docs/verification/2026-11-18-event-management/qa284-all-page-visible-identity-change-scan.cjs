@@ -17,8 +17,9 @@ const identity = id => ({ _id: id, communityId: 'synthetic-community', buildingI
 async function check(route, switchUser, outcome) {
   const pending = [];
   const env = runtime((name, action) => new Promise((resolve, reject) =>
-    pending.push({ name, action, resolve, reject })));
+    pending.push({ name, action, resolve, reject })), { realApi: true });
   env.app.globalData.user = identity('resident-a');
+  env.app.globalData.provider = { _id: 'provider-a', status: 'approved', communityId: 'synthetic-community' };
   Object.assign(env.wx, { setNavigationBarTitle() {}, stopPullDownRefresh() {},
     removeTabBarBadge() {}, setTabBarBadge() {} });
   const page = env.instance('miniprogram/' + route + '.js');
@@ -62,13 +63,10 @@ Promise.all(routes.flatMap(route => ['success', 'denial', 'forbidden'].flatMap(o
   const oldOwnerMarkerAccepted = pairs.filter(row => row.control.markerAccepted && row.switched.markerAccepted)
     .map(row => ({ route: row.route, outcome: row.outcome, first: row.switched.first,
       error: row.switched.error, ready: row.switched.ready }));
-  assert.deepEqual(oldOwnerMarkerAccepted.filter(row => row.outcome === 'denial').map(row => row.route).sort(), [
-    'admin/community/community', 'admin/dashboard/dashboard', 'admin/exports/exports',
-    'admin/orders/orders', 'admin/recycle/recycle', 'board/create/create',
-    'board/detail/detail', 'idle/create/create', 'idle/detail/detail', 'idle/mine/mine',
-    'idle/sale/sale', 'idle/sales/sales', 'pages/bind/bind', 'pages/membership/index',
-    'pages/orders/list', 'provider/apply/apply'
-  ]);
+  assert.deepEqual(oldOwnerMarkerAccepted.filter(row => row.outcome === 'denial'), []);
+  assert.deepEqual(oldOwnerMarkerAccepted, [], 'old owner responses must never appear after switching accounts');
+  assert.deepEqual(pairs.filter(row => row.outcome === 'forbidden' && row.switched.navigation > 0), [],
+    'old owner permission errors must not navigate the new account');
   console.log(JSON.stringify({ pages: routes.length, compared: pairs.length, outcomes: 3,
     switchedExtraRequests: pairs.filter(row => row.switched.extraRequests > 0),
     switchedReady: pairs.filter(row => row.switched.ready === true),
@@ -77,5 +75,7 @@ Promise.all(routes.flatMap(route => ['success', 'denial', 'forbidden'].flatMap(o
     switchedForbiddenNavigation: pairs.filter(row => row.outcome === 'forbidden' && row.switched.navigation > 0)
       .map(row => ({ route: row.route, controlNavigation: row.control.navigation,
         switchedNavigation: row.switched.navigation, first: row.switched.first })),
+    switchedLoading: pairs.filter(row => row.switched.loading === true)
+      .map(row => ({ route: row.route, outcome: row.outcome, first: row.switched.first })),
     switchedWrites: pairs.filter(row => row.switched.writes > 0).length }, null, 2));
 }).catch(error => { console.error(error.stack); process.exitCode = 1; });

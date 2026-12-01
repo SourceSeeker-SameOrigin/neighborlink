@@ -54,6 +54,6 @@ async function run(change) {
 (async () => {
   const cases = [];
   for (const change of ['none', 'hide', 'role', 'role-during-download']) cases.push(await run(change));
-  assert.deepEqual(cases.map(item => [item.downloads, item.opened]), [[1, 1], [0, 0], [1, 1], [1, 1]]);
+  assert.deepEqual(cases.map(item => [item.downloads, item.opened]), [[1, 1], [0, 0], [0, 0], [1, 0]]);
   console.log(JSON.stringify({ scope: 'P32 actual page; synthetic role change during export; no cloud files or document opened', cases }, null, 2));
 })().catch(error => { console.error(error.stack); process.exitCode = 1; });

@@ -60,7 +60,14 @@ Page({
   retry() { return this.load(!this.pageError); },
   open(event) { if (this.currentList() && this.data.list.some(item => item._id === event.currentTarget.dataset.id)) wx.navigateTo({ url: '/idle/detail/detail?id=' + encodeURIComponent(event.currentTarget.dataset.id) }); },
   bindAddress() { wx.navigateTo({ url: '/pages/bind/bind' }); },
-  create() { if (!this.currentList() || this.data.needsBinding) return this.bindAddress(); wx.navigateTo({ url: '/idle/create/create' }); },
-  mine() { if (!this.currentList() || this.data.needsBinding) return this.bindAddress(); wx.navigateTo({ url: '/idle/mine/mine' }); },
+  openResidentPage(url) {
+    if (this._hidden || this._unloaded || this.data.loading) return;
+    const user = getApp().globalData.user;
+    if (!user?.communityId || !user?.buildingId) return this.bindAddress();
+    if (!this.currentList() || this.data.needsBinding) return this.load(true);
+    wx.navigateTo({ url });
+  },
+  create() { return this.openResidentPage('/idle/create/create'); },
+  mine() { return this.openResidentPage('/idle/mine/mine'); },
   more() { if (!this.data.loading && this.data.hasMore) return this.load(false); }
 });
