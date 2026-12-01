@@ -33,9 +33,16 @@ async function setup() {
   changed.page.create();
   const refreshedUrl = changed.env.navigation.at(-1)?.[1] || '';
 
+  const unbound = await setup();
+  unbound.env.app.globalData.user = { _id: 'unbound', roles: ['resident'] };
+  unbound.page.create();
+  const unboundUrl = unbound.env.navigation.at(-1)?.[1] || '';
+
   assert.match(normalUrl, /\/board\/create\/create/);
   assert.equal(staleUrl, '/pages/bind/bind');
   assert.match(refreshedUrl, /\/board\/create\/create/);
-  console.log(JSON.stringify({ scope: 'P38 actual page; synthetic bound residents; no cloud writes',
-    normalUrl, staleUrl, refreshedUrl, requests: changed.env.requests.length }, null, 2));
+  assert.equal(unboundUrl, '/pages/bind/bind');
+  console.log(JSON.stringify({ scope: 'P38 actual page; synthetic bound and unbound residents; no cloud writes',
+    normalUrl, staleUrl, refreshedUrl, unboundUrl,
+    requests: changed.env.requests.length }, null, 2));
 })().catch(error => { console.error(error.stack); process.exitCode = 1; });

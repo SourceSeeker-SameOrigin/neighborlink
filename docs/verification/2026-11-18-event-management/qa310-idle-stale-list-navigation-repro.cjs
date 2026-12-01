@@ -32,15 +32,21 @@ async function check(entry, expected) {
   changed.page[entry]();
   const refreshedUrl = changed.env.navigation.at(-1)?.[1] || '';
 
+  const unbound = await setup();
+  unbound.env.app.globalData.user = { _id: 'unbound', roles: ['resident'] };
+  unbound.page[entry]();
+  const unboundUrl = unbound.env.navigation.at(-1)?.[1] || '';
+
   assert.match(normalUrl, expected);
   assert.equal(staleUrl, '/pages/bind/bind');
   assert.match(refreshedUrl, expected);
-  return { entry, normalUrl, staleUrl, refreshedUrl };
+  assert.equal(unboundUrl, '/pages/bind/bind');
+  return { entry, normalUrl, staleUrl, refreshedUrl, unboundUrl };
 }
 
 (async () => {
   const create = await check('create', /\/idle\/create\/create/);
   const mine = await check('mine', /\/idle\/mine\/mine/);
-  console.log(JSON.stringify({ scope: 'P41 actual page; synthetic bound residents; no cloud writes',
+  console.log(JSON.stringify({ scope: 'P41 actual page; synthetic bound and unbound residents; no cloud writes',
     create, mine }, null, 2));
 })().catch(error => { console.error(error.stack); process.exitCode = 1; });
