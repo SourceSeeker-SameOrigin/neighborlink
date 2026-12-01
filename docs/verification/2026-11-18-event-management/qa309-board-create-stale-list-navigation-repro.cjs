@@ -1,0 +1,41 @@
+// Actual P38 page; two synthetic bound residents and intercepted navigation only.
+const assert = require('node:assert/strict');
+const { runtime } = require('../2026-11-09-remediation/page-fixture.cjs');
+
+const resident = id => ({ _id: id, communityId: 'community-' + id,
+  buildingId: 'building-' + id, roles: ['resident'] });
+
+async function setup() {
+  const env = runtime((name, action) => {
+    if (name === 'catalog' && action === 'getCommunity')
+      return { enabledFeatures: { board: true, federation: false } };
+    if (name === 'content' && action === 'listAds') return { list: [], hasMore: false };
+    if (name === 'board' && action === 'list') return { list: [], hasMore: false, nextOffset: 0 };
+    throw Error(`unexpected ${name}.${action}`);
+  });
+  env.app.globalData.user = resident('a');
+  const page = env.instance('miniprogram/board/list/list.js');
+  await page.onShow();
+  assert.equal(page.data.needsBinding, false);
+  return { env, page };
+}
+
+(async () => {
+  const normal = await setup();
+  normal.page.create();
+  const normalUrl = normal.env.navigation.at(-1)?.[1] || '';
+
+  const changed = await setup();
+  changed.env.app.globalData.user = resident('b');
+  changed.page.create();
+  const staleUrl = changed.env.navigation.at(-1)?.[1] || '';
+  await changed.page.onShow();
+  changed.page.create();
+  const refreshedUrl = changed.env.navigation.at(-1)?.[1] || '';
+
+  assert.match(normalUrl, /\/board\/create\/create/);
+  assert.equal(staleUrl, '/pages/bind/bind');
+  assert.match(refreshedUrl, /\/board\/create\/create/);
+  console.log(JSON.stringify({ scope: 'P38 actual page; synthetic bound residents; no cloud writes',
+    normalUrl, staleUrl, refreshedUrl, requests: changed.env.requests.length }, null, 2));
+})().catch(error => { console.error(error.stack); process.exitCode = 1; });
