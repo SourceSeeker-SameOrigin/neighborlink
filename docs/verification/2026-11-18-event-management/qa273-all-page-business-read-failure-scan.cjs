@@ -21,6 +21,7 @@ async function run(route) {
   env.app.globalData.user = { _id: 'synthetic-user', communityId: 'synthetic-community',
     buildingId: 'synthetic-building', buildingName: '合成楼栋', unit: '1', room: '101',
     roles: ['resident', 'admin', 'property', 'merchant', 'provider', 'station'] };
+  env.app.globalData.provider = { _id: 'synthetic-provider', status: 'approved', communityId: 'synthetic-community' };
   Object.assign(env.wx, nativeStubs);
   const page = env.instance('miniprogram/' + route + '.js');
   const jobs = [];
@@ -45,7 +46,7 @@ async function run(route) {
   const stuckLoading = reachedBusinessRead.filter(result => result.loading === true);
   const noFeedback = reachedBusinessRead.filter(result => !result.errors.length && !result.navigation);
   const uncaught = results.filter(result => result.rejected.length);
-  assert.equal(reachedBusinessRead.length, 64);
+  assert.equal(reachedBusinessRead.length, 64, `business-read gap: ${noBusinessRead.join(', ')}`);
   assert.deepEqual(stuckLoading, []);
   assert.deepEqual(uncaught, []);
   assert.deepEqual(noFeedback.map(result => result.route), ['pages/me/me']);

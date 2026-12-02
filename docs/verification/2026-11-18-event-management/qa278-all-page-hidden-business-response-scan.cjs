@@ -18,6 +18,7 @@ async function run(route, phase, outcome) {
   env.app.globalData.user = { _id: 'synthetic-user', communityId: 'synthetic-community',
     buildingId: 'synthetic-building', buildingName: '合成楼栋', unit: '1', room: '101',
     roles: ['resident', 'admin', 'property', 'merchant', 'provider', 'station'] };
+  env.app.globalData.provider = { _id: 'synthetic-provider', status: 'approved', communityId: 'synthetic-community' };
   Object.assign(env.wx, nativeStubs);
   const page = env.instance('miniprogram/' + route + '.js');
   const jobs = [];
