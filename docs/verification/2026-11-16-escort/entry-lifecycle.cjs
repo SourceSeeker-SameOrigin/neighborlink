@@ -8,10 +8,13 @@ async function test(kind) {
   const ui = runtime(async (_, action) => {
     if (action === 'revealEntry') return new Promise((resolve, reject) => reads.push({resolve,reject}));
     if (denied) throw Error('模拟无权读取');
-    if (action === 'listVisits') return {list:[{_id:'v', status:'pending'}], entryMode:'password'};
-    if (action === 'detail') return {serviceCode:'vacant', detail:{entry:'password'}, pricing:{goodsCap:0}, canShareLocation:false};
+    if (action === 'listVisits') return {list:[{_id:'v', status:'pending'}], status:'in_service', entryMode:'password'};
+    if (action === 'detail') return {serviceCode:'vacant', status:'in_service', featureEnabled:true,
+      detail:{entry:'password'}, pricing:{goodsCap:0}, slot:{}, canShareLocation:false};
     throw Error('Unexpected action: '+action);
   }, {media:{}});
+  ui.app.globalData.user = { _id: 'synthetic-provider-user' };
+  ui.app.globalData.provider = { _id: 'synthetic-provider', status: 'approved', communityId: 'synthetic-community' };
   ui.wx.showModal = () => modals++;
   const pet = kind === 'pet', p = ui.instance(pet ? 'miniprogram/pet/work' : 'miniprogram/provider/task/task');
   p.onLoad({id:'sample'});
