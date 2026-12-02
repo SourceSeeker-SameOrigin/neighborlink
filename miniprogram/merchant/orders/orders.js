@@ -25,6 +25,7 @@ Page({
   },
   changedRead(read, user) {
     if (!this.visible || this.read !== read) return true;
+    if (!user?._id) return false;
     const current = getApp().globalData.user;
     if (current?._id === user._id && current?.merchantId === user.merchantId &&
         current?.communityId === user.communityId && current?.roles?.includes('merchant')) return false;
@@ -44,13 +45,14 @@ Page({
     if (!append) { this.clearContext(); this.offset = 0; }
     else { this.read++; this.context = null; }
     const read = this.read;
+    let user = getApp().globalData.user;
     let userId, merchantId, communityId;
     const current = () => this.visible && this.read === read && (!userId ||
       (getApp().globalData.user?._id === userId && getApp().globalData.user?.merchantId === merchantId));
     const apiOptions = { loading: false, silent: true, redirectOnForbidden: false, isActive: current };
     this.setData({ loading: true, ready: false, error: '', pageError: false, busy: !!this.operation });
     try {
-      const user = await getApp().ensureSession();
+      user = await getApp().ensureSession();
       if (!current()) return;
       if (this.changedRead(read, user)) return;
       userId = user?._id; merchantId = user?.merchantId; communityId = user?.communityId;
@@ -74,7 +76,7 @@ Page({
       this.setData({ list: rows, hasMore, ready: true, busy: !!this.operation });
       return this.context;
     } catch (error) {
-      if (current()) {
+      if (!this.changedRead(read, user) && current()) {
         const retain = append && !['E_FORBIDDEN', 'E_FEATURE_OFF', 'E_UNBOUND'].includes(error.code);
         this.operation = null;
         if (!retain) this.clearContext();
@@ -82,7 +84,7 @@ Page({
         this.setData({ loading: false, ready: false, busy: false, pageError: retain, error: error.message || '订单加载失败' });
       }
     } finally {
-      if (current()) { this.setData({ loading: false }); await this.finishMedia(); }
+      if (!this.changedRead(read, user) && current()) { this.setData({ loading: false }); await this.finishMedia(); }
     }
   },
   more() { return this.load({ append: true }); },

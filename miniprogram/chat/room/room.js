@@ -73,7 +73,10 @@ Page({
       if (this.visible && !this.closed && generation === this.generation)
         this.invalidate(error.message || '聊天加载失败');
     }
-    finally { if (context && this.active(context)) this.setData({ loading: false }); }
+    finally {
+      if (context && this.active(context)) this.setData({ loading: false });
+      else if (this.visible && !this.closed && generation === this.generation) this.invalidate();
+    }
   },
   async pull(context = this.context) {
     if (!this.active(context)) { if (this.visible && context?.generation === this.generation && this.context === context) this.invalidate(); return false; }

@@ -20,6 +20,7 @@ async function run(phase) {
     throw Error(`Unexpected API call: ${name}.${action}`);
   });
   const first = provider('a');
+  env.app.globalData.provider = { _id: 'provider-a', communityId: 'community-a', status: 'approved' };
   env.app.globalData.user = phase === 'session-error' || phase === 'first-session' ? null : first;
   if (phase === 'session-error')
     env.app.ensureSession = async () => { throw Error('synthetic login timeout'); };
@@ -37,8 +38,9 @@ async function run(phase) {
     for (let i = 0; i < 25 && !finishRead; i += 1) await Promise.resolve();
     assert.equal(typeof finishRead, 'function', 'intercepted task read must start');
     env.app.globalData.user = phase === 'late-detail-scope'
-      ? { ...first, communityId: 'community-b' }
-      : phase === 'late-detail-role' ? { ...first, roles: ['resident'] } : provider('b');
+      ? { ...first, communityId: 'community-b' } : phase === 'late-detail-role' ? first : provider('b');
+    // The approved provider record, rather than a legacy user role, is the authority.
+    if (phase === 'late-detail-role') env.app.globalData.provider.status = 'suspended';
     finishRead();
   }
   await pending;

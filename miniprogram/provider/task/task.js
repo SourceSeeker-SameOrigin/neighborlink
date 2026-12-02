@@ -56,13 +56,14 @@ Page({
     const orderId = this.orderId;
     this.providerId = null;
     this.serviceCommunityId = null;
+    let user = getApp().globalData.user;
     let userId;
     const current = () => this.visible && this.taskRead === token && this.orderId === orderId &&
       (!userId || getApp().globalData.user?._id === userId);
     entryDisplay.clear(this);
     this.setData({ loading: true, error: '' });
     try {
-      const user = await getApp().ensureSession();
+      user = await getApp().ensureSession();
       if (this.changedRead(token, user, orderId)) return;
       userId = user && user._id;
       if (!userId) throw new Error('登录资料暂不可用，请重试');
@@ -101,13 +102,17 @@ Page({
         this.uploadLocation();
         this.locationTimer = setInterval(() => this.uploadLocation(), 30000);
       }
-    } catch (error) { if (current()) {
+    } catch (error) { if ((!user || !this.changedRead(token, user, orderId)) && current()) {
       this.taskUpload = null; this.phoneRequest = null;
       const pending = this.reportOutcome?.userId === userId && this.reportOutcome?.orderId === orderId;
       this.setData({ uploading: false, callingResident: false,
         error: pending ? '提交结果待核对，请重试读取。' + (error.message || '任务加载失败') : (error.message || '任务加载失败') });
     } }
-    finally { if (current()) { this.setData({ loading: false }); this.applyTaskUpload(); this.applyPhoneResult(); } }
+    finally {
+      if ((!user || !this.changedRead(token, user, orderId)) && current()) {
+        this.setData({ loading: false }); this.applyTaskUpload(); this.applyPhoneResult();
+      }
+    }
   },
   async uploadLocation() {
     const context = this.taskContext;

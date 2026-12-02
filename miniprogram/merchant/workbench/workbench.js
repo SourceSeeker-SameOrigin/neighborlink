@@ -31,13 +31,14 @@ Page({
     if (!this.visible) return;
     const read = this.read = (this.read || 0) + 1;
     const app = getApp();
-    let userId = app.globalData.user?._id;
+    let user = app.globalData.user;
+    let userId = user?._id;
     const current = () => this.visible && this.read === read &&
       (!userId || app.globalData.user?._id === userId);
     this.verified = false;
     this.setData({ loading: true, error: '' });
     try {
-      const user = await app.ensureSession();
+      user = await app.ensureSession();
       if (this.changedRead(read, user)) return;
       if (!current()) return;
       userId = user?._id;
@@ -51,8 +52,12 @@ Page({
       this.ownerCommunityId = user.communityId;
       this.verified = true;
       this.setData({ merchant: result.merchant });
-    } catch (error) { if (current()) this.setData({ error: error.message || '工作台加载失败' }); }
-    finally { if (current()) this.setData({ loading: false }); }
+    } catch (error) {
+      if (!this.changedRead(read, user) && current()) this.setData({ error: error.message || '工作台加载失败' });
+    }
+    finally {
+      if (!this.changedRead(read, user) && current()) this.setData({ loading: false });
+    }
   },
   apply() { if (this.currentMerchant()) wx.navigateTo({ url: '/merchant/apply/apply' }); },
   services() { if (this.currentMerchant()) wx.navigateTo({ url: '/merchant/services/services' }); },

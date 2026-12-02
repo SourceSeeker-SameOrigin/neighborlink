@@ -60,6 +60,8 @@ Promise.all(routes.flatMap(route => ['success', 'denial', 'forbidden'].flatMap(o
   assert.equal(pairs.length, 192);
   assert.deepEqual(pairs.filter(row => row.switched.extraRequests > 0), []);
   assert.deepEqual(pairs.filter(row => row.switched.ready === true), []);
+  assert.deepEqual(pairs.filter(row => row.switched.loading === true), [],
+    'visible pages must stop loading after an old owner response');
   const oldOwnerMarkerAccepted = pairs.filter(row => row.control.markerAccepted && row.switched.markerAccepted)
     .map(row => ({ route: row.route, outcome: row.outcome, first: row.switched.first,
       error: row.switched.error, ready: row.switched.ready }));
