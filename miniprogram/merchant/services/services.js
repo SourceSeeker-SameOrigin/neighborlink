@@ -48,12 +48,13 @@ Page({
     if (!append) { this.clearContext(); this.offset = 0; }
     else { this.read++; this.context = null; }
     const read = this.read;
+    let user = getApp().globalData.user;
     let userId, merchantId, communityId;
     const current = () => this.visible && this.read === read && (!userId ||
       (getApp().globalData.user?._id === userId && getApp().globalData.user?.merchantId === merchantId));
     this.setData({ loading: true, ready: false, loadError: false, pageError: false, error: '', busy: !!this.operation });
     try {
-      const user = await getApp().ensureSession();
+      user = await getApp().ensureSession();
       if (this.changedRead(read, user)) return;
       userId = user?._id; merchantId = user?.merchantId; communityId = user?.communityId;
       if (!userId) throw Error('登录资料暂不可用，请重试');
@@ -102,7 +103,7 @@ Page({
       this.context = { userId, merchantId, communityId: user.communityId, read };
       this.setData({ list, hasMore: result.hasMore === true, ready: true, busy: !!this.operation });
     } catch (error) {
-      if (current()) {
+      if (!this.changedRead(read, user) && current()) {
         const retain = append && !['E_FORBIDDEN', 'E_FEATURE_OFF', 'E_UNBOUND'].includes(error.code);
         this.operation = null;
         if (!retain) this.clearContext();
@@ -111,7 +112,7 @@ Page({
           recoveryError: Boolean(this.pendingSave && !this.lookupChecked), error: error.message || '服务加载失败' });
       }
     } finally {
-      if (current()) { this.setData({ loading: false }); this.finishMedia(); }
+      if (!this.changedRead(read, user) && current()) { this.setData({ loading: false }); this.finishMedia(); }
     }
   },
   more() { return this.load({ append: true }); },
