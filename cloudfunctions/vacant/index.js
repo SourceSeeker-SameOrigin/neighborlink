@@ -24,7 +24,7 @@ async function assigned(orderId, openid) {
 
 async function revealEntry(event, { openid }) {
   text(event.orderId, '巡检任务');
-  const { order } = await assigned(event.orderId, openid);
+  const { order, provider } = await assigned(event.orderId, openid);
   ensure(['accepted','in_service'].includes(order.status) && order.slot.date === ymd(now()), '仅限接单服务员在巡检当天查看入户信息', 'E_FORBIDDEN');
   const membership = await server.get('memberships', order.membershipId);
   ensure(membership && membership.status === 'active' && membership.endAt > now(), '巡检月卡已失效', 'E_FORBIDDEN');
@@ -32,6 +32,18 @@ async function revealEntry(event, { openid }) {
   const secret = await server.get('secrets', 's_' + order.membershipId);
   ensure(secret, '门锁信息已删除或未设置');
   const entry = decryptSecret(secret, process.env.SECRET_KEY);
+  const [currentOrder, currentMembership, currentProvider] = await Promise.all([
+    server.get('orders', order._id), server.get('memberships', order.membershipId), server.one('providers', { openid })
+  ]);
+  requireApprovedProvider(currentProvider, 2);
+  ensure(currentProvider._id === provider._id && currentOrder?.serviceCode === 'vacant' &&
+    currentOrder.communityId === order.communityId && currentOrder.membershipId === order.membershipId &&
+    currentOrder.providerId === provider._id && currentOrder.providerOpenid === openid &&
+    ['accepted', 'in_service'].includes(currentOrder.status) && currentOrder.slot?.date === ymd(now()) &&
+    currentOrder.detail?.entry === 'password' && currentMembership?.serviceCode === 'vacant' &&
+    currentMembership.status === 'active' && currentMembership.endAt > now(),
+    '门锁查看资格已变化，请重新核对', 'E_FORBIDDEN');
+  await server.feature('vacantHome', currentOrder.communityId);
   await server.db.collection('auditLogs').add({ data: { action: 'vacant_entry_reveal', actorOpenid: openid,
     orderId: order._id, membershipId: order.membershipId, at: now() } });
   return { entry };
