@@ -3,57 +3,103 @@
 const assert = require('node:assert/strict');
 const { runtime } = require('../2026-11-09-remediation/page-fixture.cjs');
 const tick = () => new Promise(setImmediate);
+const oldError = '合成返回前的旧目录读取被拒';
+const currentError = '合成返回后的当前目录读取被拒';
+const forms = [
+  { route: 'provider/apply/apply', options: {}, action: 'catalog.listCommunities',
+    payload: { list: [{ _id: 'community-a', name: '当前小区' }], hasMore: false },
+    oldPayload: { list: [{ _id: 'old', name: '旧小区' }], hasMore: false },
+    displayed: data => data.communities[0]?.name, expectedDisplay: '当前小区',
+    canRetry: data => data.errorKind === 'load' },
+  { route: 'idle/create/create', options: {}, action: 'catalog.getCommunity',
+    payload: { enabledFeatures: { idle: true, federation: false, idleEscrow: false } },
+    oldPayload: { enabledFeatures: { idle: true, federation: true, idleEscrow: true } },
+    displayed: data => data.federationEnabled, expectedDisplay: false,
+    canRetry: data => data.loadError },
+  { route: 'board/create/create', options: { type: 'ask' }, action: 'catalog.getCommunity',
+    payload: { enabledFeatures: { board: true, federation: false, travelCarry: false }, dutyWindows: [] },
+    oldPayload: { enabledFeatures: { board: true, federation: true, travelCarry: false }, dutyWindows: [] },
+    displayed: data => data.federationEnabled, expectedDisplay: false,
+    canRetry: data => data.loadError }
+];
 
-async function check(route, options, expectedAction, payload, outcome) {
+async function check(form, oldSucceeds, currentSucceeds, oldFirst) {
+  const { route, options, action: expectedAction, payload, oldPayload, displayed, expectedDisplay, canRetry } = form;
   const pending = [];
-  const env = runtime((name, action) => action === 'myStatus' ? { provider: null }
-    : new Promise((resolve, reject) => pending.push({ name, action, resolve, reject })));
+  const env = runtime((name, action) => {
+    const endpoint = name + '.' + action;
+    if (endpoint === 'provider.myStatus' && route === 'provider/apply/apply') return { provider: null };
+    assert.equal(endpoint, expectedAction);
+    return new Promise((resolve, reject) => pending.push({ resolve, reject }));
+  });
   env.app.globalData.user = { _id: 'resident-a', roles: ['resident'], communityId: 'community-a' };
   const page = env.instance('miniprogram/' + route + '.js');
-  const jobs = [];
-  if (page.onLoad) jobs.push(Promise.resolve(page.onLoad(options)));
-  if (page.onShow) jobs.push(Promise.resolve(page.onShow()));
-  for (let i = 0; i < 6 && !pending.length; i++) await tick();
-  assert.equal(pending.length, 1, route + ' starts one business read');
-  assert.equal(pending[0].name + '.' + pending[0].action, expectedAction);
-  if (page.onHide) page.onHide();
-  if (page.onShow) jobs.push(Promise.resolve(page.onShow()));
+  const initialLoad = page.onLoad(options);
+  const initialShow = page.onShow();
   await tick();
-  const afterReturnRequests = env.requests.length;
-  const initialRead = pending.shift();
-  const currentRead = pending.shift();
-  assert(currentRead, route + ' starts a new read on return');
-  if (outcome === 'denial') initialRead.reject(Error('合成返回前的旧目录读取被拒'));
-  else initialRead.resolve(payload);
-  currentRead.resolve(payload);
-  await Promise.allSettled(jobs);
-  for (let i = 0; i < 6; i++) await tick();
-  const result = { route, outcome, afterReturnRequests, finalRequests: env.requests.length,
-    loading: page.data.loading, ready: page.data.ready, error: page.data.error || '',
-    loadError: page.data.loadError || false };
-  if (page.onHide) page.onHide();
-  return result;
+  assert.equal(pending.length, 1, route + ' starts one business read');
+  page.onHide();
+  const currentLoad = page.onShow();
+  await tick();
+  assert.equal(pending.length, 2, route + ' starts a new read on return');
+  const [initialRead, currentRead] = pending.splice(0);
+  const finishOld = () => oldSucceeds ? initialRead.resolve(oldPayload) : initialRead.reject(Error(oldError));
+  const finishCurrent = () => currentSucceeds ? currentRead.resolve(payload) : currentRead.reject(Error(currentError));
+  const state = () => [page.data.loading, page.data.ready, page.data.error, Boolean(canRetry(page.data))];
+  const expectedState = currentSucceeds ? [false, true, '', false] : [false, false, currentError, true];
+
+  if (oldFirst) {
+    finishOld();
+    await Promise.all([initialLoad, initialShow]);
+    assert.deepEqual(state(), [true, false, '', false], route + ' ignores an old result while loading');
+    finishCurrent();
+    await currentLoad;
+  } else {
+    finishCurrent();
+    await currentLoad;
+    assert.deepEqual(state(), expectedState, route + ' handles the current result');
+    finishOld();
+    await Promise.all([initialLoad, initialShow]);
+  }
+  assert.deepEqual(state(), expectedState, route + ' keeps only the current result');
+
+  if (!currentSucceeds) {
+    const retry = page.load();
+    await tick();
+    assert.equal(pending.length, 1, route + ' retries via one fresh catalog read');
+    pending.shift().resolve(payload);
+    await retry;
+    assert.deepEqual(state(), [false, true, '', false], route + ' recovers from the current error');
+  }
+  assert.equal(displayed(page.data), expectedDisplay, route + ' displays only the fresh catalog');
+  const endpoints = env.requests.map(([name, action]) => name + '.' + action);
+  assert.equal(endpoints.filter(endpoint => endpoint === expectedAction).length, currentSucceeds ? 2 : 3);
+  assert.deepEqual(endpoints.filter(endpoint => endpoint !== expectedAction),
+    route === 'provider/apply/apply' ? ['provider.myStatus'] : []);
+  assert.deepEqual(env.navigation, []);
+  page.onHide();
 }
 
-Promise.all(['success', 'denial'].map(outcome => Promise.all([
-  check('provider/apply/apply', {}, 'catalog.listCommunities', { list: [], hasMore: false }, outcome),
-  check('idle/create/create', {}, 'catalog.getCommunity',
-    { enabledFeatures: { idle: true, federation: false, idleEscrow: false } }, outcome),
-  check('board/create/create', { type: 'ask' }, 'catalog.getCommunity',
-    { enabledFeatures: { board: true, federation: false, travelCarry: false }, dutyWindows: [] }, outcome)
-]))).then(groups => {
-  const results = groups.flat();
-  for (const row of results) {
-    assert.equal(row.afterReturnRequests, 2, row.route + ': fresh read on return');
-    assert.equal(row.loading, false);
-    assert.equal(row.ready, true);
-    assert.equal(row.error, '');
+async function main() {
+  const results = [];
+  for (const form of forms) {
+    let scenarios = 0;
+    let retries = 0;
+    for (const oldSucceeds of [true, false]) {
+      for (const currentSucceeds of [true, false]) {
+        for (const oldFirst of [true, false]) {
+          await check(form, oldSucceeds, currentSucceeds, oldFirst);
+          scenarios++;
+          if (!currentSucceeds) retries++;
+        }
+      }
+    }
+    results.push({ route: form.route, scenarios, retries });
   }
-  const boardSuccess = results.find(row => row.route === 'board/create/create' && row.outcome === 'success');
-  assert.equal(boardSuccess.loading, false);
-  assert.equal(boardSuccess.ready, true, 'board accepts the first visit catalog after return');
-  const boardDenial = results.find(row => row.route === 'board/create/create' && row.outcome === 'denial');
-  assert.equal(boardDenial.error, '');
-  console.log(JSON.stringify({ results,
-    realCloudCalls: 0, realSubmissions: 0 }, null, 2));
-}).catch(error => { console.error(error.stack); process.exitCode = 1; });
+  console.log(JSON.stringify({ results, realCloudCalls: 0, realSubmissions: 0 }, null, 2));
+}
+
+const watchdog = setTimeout(() => { throw Error('Form regression did not finish'); }, 5000);
+main()
+  .catch(error => { console.error(error.stack); process.exitCode = 1; })
+  .finally(() => clearTimeout(watchdog));
