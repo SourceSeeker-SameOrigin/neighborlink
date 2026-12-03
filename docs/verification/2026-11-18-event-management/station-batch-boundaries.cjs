@@ -9,7 +9,7 @@ const batch = (id = 'batch-A') => ({ _id: id, status: 'assigned', startedAt: '20
 async function setup() {
   const reads = [], uploads = [], modals = [], writes = [], calls = [], mutations = [], consents = [], notices = [];
   const state = { deferRead: false, rejectRead: false, deferUpload: false, deferMutation: false, deferConsent: false,
-    consent: true, uploadCalls: 0, transformBatch: value => value };
+    consent: true, uploadCalls: 0, startFailures: 0, transformBatch: value => value };
   const env = runtime(async (name, action, data) => {
     calls.push({ action, data: structuredClone(data) });
     if (action === 'providerBatch') {
@@ -22,6 +22,10 @@ async function setup() {
       return { allowed: state.consent };
     }
     if (action === 'startBatch' || action === 'recordDelivery') {
+      if (action === 'startBatch' && state.startFailures > 0) {
+        state.startFailures--;
+        throw Error('合成开始失败，请重试');
+      }
       if (state.deferMutation) { const d = deferred(); mutations.push(d); return d.promise; }
       return { status: 'assigned' };
     }
@@ -34,7 +38,9 @@ async function setup() {
   env.app.globalData.user = { _id: 'provider-A', roles: ['provider'], communityId: 'community-A' };
   env.wx.showModal = o => modals.push(o);
   env.wx.showToast = o => notices.push(o.title);
-  const page = env.instance(PAGE); page.onLoad({ id: 'batch-A' }); page.visible = true; await page.load();
+  const page = env.instance(PAGE); page.onLoad({ id: 'batch-A' });
+  page.options = { id: 'batch-A' }; // 微信页面实例上的路由参数；不可让页面方法占用此名称。
+  page.visible = true; await page.load();
   const setData = page.setData.bind(page); page.setData = p => { writes.push(structuredClone(p)); setData(p); };
   return { env, page, state, calls, reads, uploads, modals, writes, mutations, consents, notices };
 }
@@ -57,6 +63,26 @@ async function run() {
     await tick(); if (s.modals[0]) s.modals[0].success({ confirm: action !== 'cancel', content: '合成原因' }); await job;
     e.writes = s.calls.filter(c => ['startBatch', 'recordDelivery'].includes(c.action)); assert.equal(e.writes.length, action === 'cancel' ? 0 : 1);
     if (e.writes.length) assert.equal(e.writes[0].data.batchId, 'batch-A');
+  });
+  await check('start-failure-then-retry', async e => {
+    const s = await setup(); s.page.data.batch.startedAt = null; s.state.startFailures = 1;
+    await s.page.start();
+    assert.match(s.page.data.error, /合成开始失败/);
+    assert.equal(s.page.data.busy, false);
+    await s.page.start();
+    e.startCalls = s.calls.filter(c => c.action === 'startBatch').length;
+    assert.equal(e.startCalls, 2);
+    assert.equal(s.page.data.ready, true);
+    assert.equal(s.page.data.error, '');
+  });
+  await check('consent-revoked-skips-photo', async e => {
+    const s = await setup(); s.state.consent = false;
+    await s.page.delivered(event);
+    e.consentCalls = s.calls.filter(c => c.action === 'checkDoorDeliveryConsent').length;
+    assert.equal(e.consentCalls, 1);
+    assert.equal(s.state.uploadCalls, 0);
+    assert.equal(s.calls.filter(c => c.action === 'recordDelivery').length, 0);
+    assert.match(s.notices.join(' '), /授权/);
   });
   await check('denied-clears-previous-addresses', async e => { const s = await setup(); await boundary(s, 'denied');
     e.oldBatchRetained = !!s.page.data.batch; e.error = s.page.data.error; assert.equal(e.oldBatchRetained, false); });

@@ -21,5 +21,16 @@
     "result": "first start failure shown; retry displayed both item actions; first item displayed delivered",
     "items": ["delivered", "pending"]
   },
+  "approvedFix": {
+    "scope": "production P65 page method and two call sites; no cloud change or new experience upload",
+    "sourceMatchesTemporaryPage": true,
+    "pageBoundaryBefore": { "pass": 18, "fail": 8 },
+    "pageBoundaryAfter": { "pass": 28, "fail": 0 },
+    "mediaBoundaryAfter": { "pass": 28, "fail": 0 },
+    "jest": { "suites": 55, "tests": 653, "failed": 0 },
+    "officialPreview": { "result": "success", "totalBytes": 1399323, "mainBytes": 730893 },
+    "simulatorFailedDelivery": "clicked native modal confirm; AX showed 0 pending, 1 delivered and second item failed; local stub persisted exactly one recordDelivery for second item with status failed, followed by providerBatch read",
+    "visualLimit": "screenshot lagged behind AX and persisted stub state; no screenshot pass recorded"
+  },
   "limits": "Native failed-delivery modal not completed; camera/upload stubbed; no real cloud calls, records, photos or fees. The temporary variant does not constitute production fix acceptance."
 }
