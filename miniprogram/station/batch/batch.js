@@ -89,11 +89,11 @@ Page({
     if (!this.current(this.context)) return this.load();
     this.setData({ busy: false });
   },
-  options(request) { return { loading: false, silent: true, redirectOnForbidden: false, isActive: () => this.active(request) }; },
+  requestOptions(request) { return { loading: false, silent: true, redirectOnForbidden: false, isActive: () => this.active(request) }; },
   async send(request, action, data = {}) {
     if (!this.active(request)) return;
     request.stage = 'submit';
-    const result = await api.call('station', action, { batchId: request.batchId, ...data }, this.options(request));
+    const result = await api.call('station', action, { batchId: request.batchId, ...data }, this.requestOptions(request));
     if (!this.active(request)) return;
     if (result?.status === 'skipped') wx.showToast({ title: '住户已撤回授权，已跳过', icon: 'none' });
     await this.load();
@@ -126,7 +126,7 @@ Page({
     if (!request) return;
     try {
       const consent = await api.call('station', 'checkDoorDeliveryConsent',
-        { batchId: request.batchId, itemId: request.itemId }, this.options(request));
+        { batchId: request.batchId, itemId: request.itemId }, this.requestOptions(request));
       if (!this.active(request)) return;
       if (!consent.allowed) {
         wx.showToast({ title: '住户已撤回授权，已跳过', icon: 'none' });
