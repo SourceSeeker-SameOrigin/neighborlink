@@ -837,7 +837,7 @@
 - 页面操作清点：load、start、delivered、failed。逐项触发，验证文字、数据、导航及失败恢复，不把事件存在当作功能通过。
 - 后端关联：station.checkDoorDeliveryConsent、station.providerBatch、station.recordDelivery、station.startBatch。
 - 本轮检查：QA25缺编号提示/按钮实景通过；2026-11-10实点返回station/worker/worker → pages/index/index：当前resident/admin账号无配送权限，providerHall实测E_FORBIDDEN并回首页；不是配送成功流程。静态/隔离结果只覆盖对应检查范围。
-- 2026-12-03 补验：项目原版 P65 实点“开始配送”显示 `this.options is not a function`，QA323 待统一决策；本轮原版开始流程未通过。仅在一次性本地副本改名后，合成开始失败重试、同意核验和一户送达显示通过；未送达弹窗、原生相机、真实云写入仍未验。
+- 2026-12-03 补验：项目原版 P65 实点“开始配送”显示 `this.options is not a function`，QA323 待统一决策；本轮原版开始流程未通过。原版“送达”及“未送达”处理函数隔离调用也显示同一错误，均未发出对应业务请求；此两项非模拟器实点。仅在一次性本地副本改名后，合成开始失败重试、同意核验和一户送达显示通过；未送达弹窗、原生相机、真实云写入仍未验。
 - 功能证据：未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF。
 - 未完成：合法配送批次、开始/送达/失败及住户隐私授权；未完成的多尺寸/大字体/键盘及用户视觉签收另列
 - 记录：版本____ / 设备____ / 角色____ / U1–U7____ / F1–F6____ / 实际结果____ / 证据____ / 用户签收____。
