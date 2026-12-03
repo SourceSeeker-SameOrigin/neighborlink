@@ -110,6 +110,14 @@ async function revealEntry(event, { openid }) {
   const secret = await server.get('secrets', 's_' + order._id);
   ensure(secret, '门锁信息已删除或未设置');
   const password = revealSecret(secret, process.env.SECRET_KEY);
+  const [currentOrder, currentVisit, currentProvider] = await Promise.all([
+    server.get('orders', order._id), server.get('visits', visit._id), server.one('providers', { openid })
+  ]);
+  requireApprovedProvider(currentProvider, 2);
+  ensure(currentProvider._id === provider._id && currentOrder?.communityId === order.communityId &&
+    currentOrder?.detail?.entry === order.detail?.entry, '门锁查看资格已变化，请重新核对', 'E_FORBIDDEN');
+  revealAllowed(currentOrder, currentVisit, currentProvider, openid, now());
+  await server.feature('pet', currentOrder.communityId);
   await server.db.collection('auditLogs').add({ data: { action: 'pet_entry_reveal', actorOpenid: openid,
     orderId: order._id, visitId: visit._id, at: now() } });
   return { entry: password };

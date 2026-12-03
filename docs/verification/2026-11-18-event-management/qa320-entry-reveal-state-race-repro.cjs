@@ -1,12 +1,17 @@
-// Reproduce a state change between authorization reads and secret read using actual cloud entries.
-// All identities, passwords, records and database operations are local and synthetic.
+// Verify actual reveal entries when synthetic records change between initial checks and secret read.
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { fixture } = require('../2026-11-09-remediation/cloud-fixture.cjs');
 const { encryptSecret } = require('../../../cloudfunctions/_shared/crypto');
 const { ymd } = require('../../../cloudfunctions/_shared/time');
 
-async function run(kind) {
+const cases = [
+  ['pet', 'normal'], ['pet', 'order-done'], ['pet', 'visit-done'], ['pet', 'provider-suspended'],
+  ['pet', 'reassigned'], ['pet', 'wrong-date'],
+  ['vacant', 'normal'], ['vacant', 'membership-expired'], ['vacant', 'order-done'],
+  ['vacant', 'provider-suspended'], ['vacant', 'reassigned'], ['vacant', 'wrong-date']
+];
+async function run(kind, change) {
   const key = crypto.randomBytes(32).toString('hex');
   const pet = kind === 'pet';
   const today = ymd(new Date());
@@ -24,7 +29,7 @@ async function run(kind) {
       ...encryptSecret('synthetic-entry-only', key) }],
     auditLogs: []
   } });
-  let changed = false;
+  let intercepted = false;
   const originalCollection = db.db.collection;
   db.db.collection = name => {
     const collection = originalCollection(name);
@@ -34,10 +39,17 @@ async function run(kind) {
       const query = originalWhere(filter);
       const originalGet = query.get;
       query.get = async () => {
-        if (!changed) {
-          changed = true;
-          if (pet) db.data.orders[0].status = 'delivered';
-          else db.data.memberships[0].status = 'expired';
+        if (!intercepted) {
+          intercepted = true;
+          if (change === 'order-done') db.data.orders[0].status = 'delivered';
+          if (change === 'visit-done') db.data.visits[0].status = 'done';
+          if (change === 'membership-expired') db.data.memberships[0].status = 'expired';
+          if (change === 'provider-suspended') db.data.providers[0].status = 'suspended';
+          if (change === 'reassigned') db.data.orders[0].providerId = 'provider-b';
+          if (change === 'wrong-date') {
+            if (pet) db.data.visits[0].date = '2020-01-01';
+            else db.data.orders[0].slot.date = '2020-01-01';
+          }
         }
         return originalGet.call(query);
       };
@@ -47,15 +59,14 @@ async function run(kind) {
   };
   db.setActor('worker');
   const result = await db.call(kind, 'revealEntry', { orderId: 'order-a', visitId: 'visit-a' });
-  assert.equal(changed, true);
-  assert.equal(result.ok, true, `${kind}: current code still returns the credential after state changed`);
-  assert.equal(result.data?.entry, 'synthetic-entry-only');
-  assert.equal(db.data.auditLogs.length, 1);
-  return { kind, stateAtResponse: pet ? db.data.orders[0].status : db.data.memberships[0].status,
-    returnedCredential: true, auditCount: db.data.auditLogs.length };
+  assert.equal(intercepted, true, `${kind}/${change}: secret read not reached`);
+  const allowed = change === 'normal';
+  assert.equal(result.ok, allowed, `${kind}/${change}`);
+  assert.equal(result.data?.entry, allowed ? 'synthetic-entry-only' : undefined, `${kind}/${change}`);
+  assert.equal(db.data.auditLogs.length, allowed ? 1 : 0, `${kind}/${change}: audit count`);
+  return { kind, change, allowed, code: result.ok ? 'OK' : result.code, auditCount: db.data.auditLogs.length };
 }
-
-Promise.all(['pet', 'vacant'].map(run)).then(results => {
-  process.stdout.write(JSON.stringify({ scope: 'actual cloud entry code; synthetic mid-request state change',
-    results, realCloudCalls: 0 }) + '\n');
+Promise.all(cases.map(([kind, change]) => run(kind, change))).then(results => {
+  process.stdout.write(JSON.stringify({ scope: 'actual cloud entries; synthetic mid-request state change',
+    passed: results.length, total: cases.length, results, realCloudCalls: 0 }) + '\n');
 }).catch(error => { console.error(error.stack); process.exitCode = 1; });

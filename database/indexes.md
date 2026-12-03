@@ -22,6 +22,7 @@
 | buildings | community | communityId 升序 | 否 |
 | memberships | user_status | userOpenid 升序、status 升序 | 否 |
 | memberships | community_plan_status_end | communityId 升序、planCode 升序、status 升序、endAt 升序 | 否 |
+| memberships | secret_cleanup_pending_id | secretCleanupPending 升序、_id 升序（QA318，2026-12-03 开发云已回读） | 否 |
 | ledger | community_created | communityId 升序、createdAt 升序 | 否 |
 | ledger | provider_settled | providerId 升序、settled.provider 升序 | 否 |
 | ledger | seller_settled | sellerOpenid 升序、settled.seller 升序 | 否 |
