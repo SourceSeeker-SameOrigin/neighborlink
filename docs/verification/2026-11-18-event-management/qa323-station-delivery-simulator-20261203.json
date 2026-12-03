@@ -6,7 +6,9 @@
   "originalPage": {
     "workerAccept": "first synthetic failure shown; second click navigated to batch",
     "batchStart": "actual click showed this.options is not a function",
-    "startBatchCallsBeforeTemporaryChange": 0
+    "startBatchCallsBeforeTemporaryChange": 0,
+    "failedDeliveryHandler": "separate isolated invocation with WeChat-style page.options route property and confirmed synthetic modal returned this.options is not a function; only providerBatch read, recordDelivery calls 0, busy reset. This is a handler-level check, not a second simulator click.",
+    "deliveredHandler": "separate isolated invocation with the same route property returned this.options is not a function before checkDoorDeliveryConsent; consent, media and recordDelivery calls 0, busy reset. This is a handler-level check, not a simulator click."
   },
   "temporaryVariant": {
     "scope": "only /tmp test copy; production page unchanged",
