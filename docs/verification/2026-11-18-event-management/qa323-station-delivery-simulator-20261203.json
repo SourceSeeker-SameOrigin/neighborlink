@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-03",
+  "tool": "微信开发者工具 Stable 2.01.2510290 / WeChatLib 3.18.1",
+  "sourceTree": "3661cec00bee51f93f0ea6797cdb873b1076ea2b",
+  "environment": "touristappid isolated simulator; station API intercepted locally",
+  "originalPage": {
+    "workerAccept": "first synthetic failure shown; second click navigated to batch",
+    "batchStart": "actual click showed this.options is not a function",
+    "startBatchCallsBeforeTemporaryChange": 0
+  },
+  "temporaryVariant": {
+    "scope": "only /tmp test copy; production page unchanged",
+    "change": "rename options(request) to requestOptions(request) and update two call sites",
+    "apiCalls": [
+      "providerHall", "acceptBatch", "acceptBatch", "providerBatch",
+      "startBatch", "startBatch", "providerBatch", "checkDoorDeliveryConsent",
+      "providerBatch", "recordDelivery", "providerBatch"
+    ],
+    "result": "first start failure shown; retry displayed both item actions; first item displayed delivered",
+    "items": ["delivered", "pending"]
+  },
+  "limits": "Native failed-delivery modal not completed; camera/upload stubbed; no real cloud calls, records, photos or fees. The temporary variant does not constitute production fix acceptance."
+}
