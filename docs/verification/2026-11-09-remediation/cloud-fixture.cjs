@@ -22,7 +22,7 @@ function fixture({ bound = true, global = false, local = false, roles = ['reside
   }
   function matches(row,filter){if(filter?.op==='or')return filter.value.some(clause=>matches(row,clause));return Object.entries(filter).every(([key,value])=>compare(row[key],value));}
   const writes = [];
-  const faults = { failCouponRead, failTemplateId: null };
+  const faults = { failCouponRead, failTemplateId: null, failDeleteFile: false };
   function update(table, rows, patch) { if (!allowWrites) throw Error('Unexpected write'); rows.forEach(row=>Object.assign(row, patch.data)); writes.push({table, count:rows.length}); return {stats:{updated:rows.length}}; }
   const db = { command, async runTransaction(work) {
     if(transactionConflict) throw Object.assign(Error('conflict'),{code:'DATABASE_TRANSACTION_CONFLICT'});
@@ -38,8 +38,10 @@ function fixture({ bound = true, global = false, local = false, roles = ['reside
   }};
   // Database clones and dates created inside a simulated function must share a Date constructor.
   const databaseDate = structuredClone(new Date()).constructor;
-  const signed=[];let actor='actor';
+  const signed=[], deleted=[];let actor='actor';
   const cloud = { init() {}, database:()=>db, getWXContext:()=>({OPENID:actor}), DYNAMIC_CURRENT_ENV:'offline',
+    async deleteFile({fileList}) { if(faults.failDeleteFile) throw Error('synthetic delete failure'); deleted.push(...fileList);
+      return {fileList:fileList.map(fileID=>({fileID,status:0}))}; },
     getTempFileURL({fileList}) { signed.push(...fileList);return {fileList:fileList.map(item=>({fileID:item.fileID,status:0,tempFileURL:'https://synthetic.invalid/authorized'}))}; }, openapi:{phonenumber:{async getPhoneNumber(){return {phoneInfo:{purePhoneNumber:'13800000000'}};}},security:{async msgSecCheck() { if(!securityResult) throw Error('Unexpected security call'); return securityResult; }, async mediaCheckAsync() { if(!securityResult) throw Error('Unexpected media check'); return { trace_id: 'synthetic-media-check' }; }}} };
   function load(file, cache = new Map()) {
     file = path.resolve(file); if (!path.extname(file)) file += '.js';
@@ -54,7 +56,7 @@ function fixture({ bound = true, global = false, local = false, roles = ['reside
     vm.runInNewContext('(function(require,module,exports){'+fs.readFileSync(file,'utf8')+'\n})', { Date: databaseDate, JSON, Set, Map, Promise, Buffer, process:{env:paymentEnv || (mockPay ? {ALLOW_MOCK_PAY:"true"} : {})}, console:{error(){}} }, {filename:file})(requireLocal,module,module.exports);
     return module.exports;
   }
-  return { data, writes, faults, signed, db, load, cloud, setActor(value){actor=value;}, call: (name, action, input={})=>load('cloudfunctions/'+name+'/index.js').main({...input,action}) };
+  return { data, writes, faults, signed, deleted, db, load, cloud, setActor(value){actor=value;}, call: (name, action, input={})=>load('cloudfunctions/'+name+'/index.js').main({...input,action}) };
 }
 
 module.exports={fixture};

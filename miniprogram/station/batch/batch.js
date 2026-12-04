@@ -5,7 +5,8 @@ function owner(user) {
   return user?._id ? JSON.stringify([user._id, user.communityId || '', (user.roles || []).slice().sort()]) : '';
 }
 Page({
-  data: { missingRecord: false, loading: true, ready: false, busy: false, error: '', batch: null },
+  data: { missingRecord: false, loading: true, ready: false, busy: false, error: '', batch: null,
+    localCleanupCount: 0 },
   onLoad(options = {}) {
     this.batchId = typeof options.id === 'string' ? options.id.trim() : '';
     this.setData({ missingRecord: !this.batchId, loading: !!this.batchId });
@@ -25,6 +26,38 @@ Page({
   current(context) {
     return !!(context && this.visible && context.read === this.read && context.batchId === this.batchId &&
       context.owner === owner(getApp().globalData.user));
+  },
+  cleanupKey(context) { return 'stationPhotoCleanup:' + context.owner + ':' + context.batchId; },
+  pendingPhotos(context) {
+    const saved = wx.getStorageSync(this.cleanupKey(context));
+    return Array.isArray(saved) ? saved.filter(row => row && typeof row.itemId === 'string' &&
+      typeof row.fileId === 'string') : [];
+  },
+  trackPhoto(request, fileId) {
+    const pending = this.pendingPhotos(request).filter(row => row.fileId !== fileId);
+    wx.setStorageSync(this.cleanupKey(request), [...pending, { itemId: request.itemId, fileId }]);
+    if (this.current(this.context)) this.setData({ localCleanupCount: pending.length + 1 });
+  },
+  untrackPhoto(request, fileId) {
+    const pending = this.pendingPhotos(request).filter(row => row.fileId !== fileId);
+    wx.setStorageSync(this.cleanupKey(request), pending);
+    if (this.current(this.context)) this.setData({ localCleanupCount: pending.length });
+  },
+  async cleanupPhoto(request, fileId) {
+    if (!this.current(this.context) || this.context.owner !== request.owner ||
+      this.context.batchId !== request.batchId) return;
+    const context = this.context;
+    try {
+      const result = await api.call('station', 'cleanupDeliveryPhoto',
+        { batchId: request.batchId, itemId: request.itemId, photoFileId: fileId },
+        { loading: false, silent: true, redirectOnForbidden: false,
+          isActive: () => this.current(context) });
+      if (!this.current(context)) return;
+      if (result?.cleaned || result?.retained) this.untrackPhoto(request, fileId);
+      else this.setData({ error: '照片清理结果待核对，请点击重试清理' });
+    } catch (_) {
+      if (this.current(context)) this.setData({ error: '照片清理未完成，请点击重试清理' });
+    }
   },
   async load(options = {}) {
     if (!this.visible || !this.batchId) return;
@@ -50,7 +83,8 @@ Page({
       if (!current()) throw Error('登录身份已变化，请重新加载');
       if (!batch || batch._id !== batchId || !Array.isArray(batch.items)) throw Error('批次资料暂不可用，请重试');
       this.context = { owner: identity, batchId, read };
-      this.setData({ ready: true, busy: !!this.operation, batch: { ...batch,
+      this.setData({ ready: true, busy: !!this.operation, localCleanupCount: this.pendingPhotos(this.context).length,
+        batch: { ...batch,
         items: batch.items.map(item => ({ ...item, atText: item.at ? display(item.at) : '' })) } });
     } catch (error) {
       if (live()) {
@@ -93,10 +127,41 @@ Page({
   async send(request, action, data = {}) {
     if (!this.active(request)) return;
     request.stage = 'submit';
+    if (action === 'recordDelivery') request.recordAttempted = true;
     const result = await api.call('station', action, { batchId: request.batchId, ...data }, this.requestOptions(request));
     if (!this.active(request)) return;
     if (result?.status === 'skipped') wx.showToast({ title: '住户已撤回授权，已跳过', icon: 'none' });
     await this.load();
+    return result;
+  },
+  async verifyRecordResult(request) {
+    if (!request.recordAttempted || !this.active(request)) return;
+    // A failed response can arrive after a successful write. Read the batch before allowing another action.
+    await this.load();
+    if (!this.data.ready || !this.current(this.context)) return;
+    const item = this.data.batch?.items.find(row => row._id === request.itemId);
+    if (item?.status === 'pending') this.setData({ error: '未查到本次登记结果，请核对后重试' });
+    else if (!item) this.setData({ error: '门牌记录已变化，请重新加载' });
+    if (request.fileId && item?.photoFileId === request.fileId) this.untrackPhoto(request, request.fileId);
+    else if (request.fileId) await this.cleanupPhoto(request, request.fileId);
+  },
+  async retryCleanup() {
+    if (this.data.busy || !this.current(this.context)) return;
+    const context = this.context;
+    this.setData({ busy: true, error: '' });
+    try {
+      for (const row of this.pendingPhotos(context)) {
+        if (!this.current(context)) return;
+        await this.cleanupPhoto({ ...context, itemId: row.itemId }, row.fileId);
+      }
+      if (!this.current(context)) return;
+      await api.call('station', 'retryDeliveryPhotoCleanup', { batchId: context.batchId },
+        { loading: false, silent: true, redirectOnForbidden: false,
+          isActive: () => this.current(context) });
+      if (this.current(context)) await this.load();
+    } catch (_) {
+      if (this.current(context)) this.setData({ error: '照片清理未完成，请点击重试清理' });
+    } finally { if (this.current(context)) this.setData({ busy: false }); }
   },
   async start() {
     const request = this.begin('start');
@@ -113,12 +178,21 @@ Page({
     request.read = this.read;
     request.stage = 'submit';
     try {
+      if (request.consentWithdrawn) {
+        wx.showToast({ title: '住户已撤回授权，已跳过', icon: 'none' });
+        await this.load();
+        return;
+      }
       if (request.result.error) throw request.result.error;
       const file = request.result.files?.[0];
       if (!file) throw Error('未取得配送照片，请重新拍照');
-      await this.send(request, 'recordDelivery', { itemId: request.itemId, status: 'delivered', photoFileId: file });
+      request.fileId = file;
+      const result = await this.send(request, 'recordDelivery', { itemId: request.itemId, status: 'delivered', photoFileId: file });
+      if (result?.status === 'skipped') await this.cleanupPhoto(request, file);
+      else if (result) this.untrackPhoto(request, file);
     } catch (error) {
-      if (this.active(request) && !/cancel/i.test(error.errMsg || error.message || '')) this.setData({ error: error.message || '送达记录失败' });
+      if (request.recordAttempted) await this.verifyRecordResult(request);
+      else if (this.active(request) && !/cancel/i.test(error.errMsg || error.message || '')) this.setData({ error: error.message || '送达记录失败' });
     } finally { await this.release(request); }
   },
   async delivered(event) {
@@ -134,7 +208,21 @@ Page({
         return;
       }
       request.stage = 'media';
-      try { request.result = { files: await uploadPhotos('station/' + request.batchId, 1, { loading: false }) }; }
+      try {
+        const files = await uploadPhotos('station/' + request.batchId, 1, { loading: false,
+          beforeUpload: async () => {
+            if (!this.active(request)) throw Error('页面状态已变化，请重新进入配送页');
+            const latest = await api.call('station', 'checkDoorDeliveryConsent',
+              { batchId: request.batchId, itemId: request.itemId }, this.requestOptions(request));
+            if (!this.active(request)) throw Error('页面状态已变化，请重新进入配送页');
+            if (!latest.allowed) {
+              request.consentWithdrawn = true;
+              throw Error('住户已撤回授权，已跳过');
+            }
+          } });
+        if (files[0]) this.trackPhoto(request, files[0]);
+        request.result = { files };
+      }
       catch (error) { request.result = { error }; }
       if (this.operation === request && this.visible) await this.load({ preserveMedia: true });
     } catch (error) { if (this.active(request)) this.setData({ error: error.message || '送达记录失败' }); }
@@ -148,7 +236,10 @@ Page({
         placeholderText: '填写原因（选填）', success: resolve, fail: reject }));
       if (!answer.confirm || !this.active(request)) return;
       await this.send(request, 'recordDelivery', { itemId: request.itemId, status: 'failed', reason: answer.content || '' });
-    } catch (error) { if (this.active(request)) this.setData({ error: error.message || '更新结果失败' }); }
+    } catch (error) {
+      if (request.recordAttempted) await this.verifyRecordResult(request);
+      else if (this.active(request)) this.setData({ error: error.message || '更新结果失败' });
+    }
     finally { await this.release(request); }
   }
 });
