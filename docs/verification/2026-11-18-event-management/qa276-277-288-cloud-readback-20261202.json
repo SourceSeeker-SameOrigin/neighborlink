@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-02",
+  "environment": "cloud1-d4gbpd8zx89564fb6",
+  "sourceCommit": "64c40e8",
+  "scope": "CloudBase code update from each function's prior cloud baseline with only index.js changed",
+  "sourceTreeDigestMethod": "SHA-256 of sorted relative-path plus space plus per-file SHA-256 lines, excluding node_modules, with a trailing newline",
+  "functions": [
+    {
+      "name": "pet",
+      "qa": "QA276",
+      "sourceFilesMatched": 76,
+      "sourceTreeSha256": "aa670b3ba1017079b59cd1a99b135bae6df3e0e3936d7c46856543d0987b2eb0",
+      "indexSha256": "500a5a9e4025615a5f1946ae82c0f58bf2ab1f4c9a24c2c349a4a9090a50d2ad",
+      "configurationFieldsCompared": 24,
+      "configurationChanges": [],
+      "sdkVersion": "4.0.2",
+      "status": "Active",
+      "anonymousReadCode": "E_FORBIDDEN"
+    },
+    {
+      "name": "provider",
+      "qa": "QA277",
+      "sourceFilesMatched": 77,
+      "sourceTreeSha256": "7fc2c8ae69446c3f3cd40b34fd242bf60fe427460dd52f1b0d7f9e8331ec023d",
+      "indexSha256": "6960bd8b9c33c8c8c3a68a9006bbf856b013411fc54c02d0f4e8528c126056ba",
+      "configurationFieldsCompared": 24,
+      "configurationChanges": [],
+      "sdkVersion": "4.0.2",
+      "status": "Active",
+      "anonymousReadCode": "E_FORBIDDEN"
+    },
+    {
+      "name": "content",
+      "qa": "QA288",
+      "sourceFilesMatched": 77,
+      "sourceTreeSha256": "df1b786a745753ea6597cee1a213353d16651857fa1ab6f5d64b11beb82f6ca4",
+      "indexSha256": "faf15a6da2f8694d8e16a86b1bc5d846a129891ade5e3d201fc8305744887b3b",
+      "configurationFieldsCompared": 24,
+      "configurationChanges": [],
+      "sdkVersion": "4.0.2",
+      "status": "Active",
+      "anonymousReadCode": "E_FORBIDDEN"
+    }
+  ],
+  "verificationLimit": "Anonymous CLI read calls verified runtime and denial only. Authenticated user reads, simulator UI, native interactions and 69-page signoff remain open.",
+  "businessWrites": 0
+}

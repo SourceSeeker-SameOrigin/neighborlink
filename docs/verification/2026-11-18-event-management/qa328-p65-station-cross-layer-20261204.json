@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-04",
+  "command": "node docs/verification/2026-11-18-event-management/qa328-p65-station-cross-layer.cjs",
+  "scope": "actual P65 page method calls connected to actual station cloud function entry, with synthetic local transaction records only",
+  "source": {
+    "miniprogramTree": "ee8d7b275180d24474e54e811c473d22f630a096",
+    "stationTree": "176da36a51aeb2f28cec8c44a304e64409e1623c",
+    "stationIndexSha256": "062b8a778563ff716cf017d05038fb953ef308c39adc750df7415fb24a9c9575"
+  },
+  "result": "pass",
+  "actions": ["providerBatch", "startBatch", "providerBatch", "recordDelivery", "providerBatch", "recordDelivery", "providerBatch"],
+  "checks": [
+    "Assigned synthetic batch loaded in P65 with two pending items.",
+    "P65 start invoked station.startBatch once and both page and transaction record showed startedAt.",
+    "First failed delivery retained the exact nonempty reason; one item remained pending and no ledger existed.",
+    "Cancelling the second failed-delivery modal caused no additional API call and released busy state.",
+    "Confirming second failed delivery retained its exact reason, set both items failed and batch done, with gross 0 fen and zero ledger rows.",
+    "After completion, the page refused a duplicate failed-delivery action without a new API call.",
+    "In a separate synthetic batch, delivered() invoked the actual station consent check, used a synthetic photo file ID in the required batch folder and recorded the first item as delivered.",
+    "The second item failed, completing the mixed batch with exactly one ledger row: gross 50 fen and provider 40 fen; a duplicate page action created no new call or ledger row."
+  ],
+  "mixedResult": {"itemStatuses": ["delivered", "failed"], "batchStatus": "done", "grossFen": 50, "providerFen": 40, "ledgerCount": 1},
+  "associatedRegression": {"stationDeliveryCloud": "28/28", "stationDeliveryIdentity": "74/74", "stationBatchMedia": "28/28", "jest": "55 suites, 653 tests"},
+  "limits": "Handler-level cross-layer check with local fixture, not a native UI click or real cloud transaction; no camera, actual role, live batch, payment or experience-version acceptance."
+}

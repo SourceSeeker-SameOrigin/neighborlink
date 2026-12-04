@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-04",
+  "environmentId": "cloud1-d4gbpd8zx89564fb6",
+  "function": "station",
+  "method": "official CloudBase CLI 3.9.5, read-only fn detail --json and fn code download to a local temporary directory; mainland Tencent endpoint accessed without proxy",
+  "functionDetail": {
+    "status": "Active",
+    "availableStatus": "Available",
+    "codeResult": "success",
+    "version": "$LATEST",
+    "runtime": "Nodejs20.19",
+    "codeSizeBytes": 7411710,
+    "reportedModifiedTime": "2026-11-28 18:59:07",
+    "cloudIndexSha256": "062b8a778563ff716cf017d05038fb953ef308c39adc750df7415fb24a9c9575",
+    "localIndexSha256": "062b8a778563ff716cf017d05038fb953ef308c39adc750df7415fb24a9c9575"
+  },
+  "downloadComparison": {
+    "cloudPackageFiles": 5793,
+    "cloudBusinessCodeFiles": 77,
+    "localBusinessCodeFiles": 77,
+    "cloudOnlyBusinessFiles": 0,
+    "localOnlyBusinessFiles": 0,
+    "businessCodeContentDifferences": 0,
+    "sharedFilesComparedWithCloudfunctionsShared": 74,
+    "sharedContentDifferences": 0,
+    "wxServerSdkVersion": "4.0.2",
+    "businessCodeManifestSha256": "0ced68e3f3c5e6ba0a74ee2a19e8be5bdd865bcc6b4732f2b25e39fe3cc539f9"
+  },
+  "connectivity": "sandbox direct DNS initially returned ENOTFOUND for iaas.cloud.tencent.com; the same read-only CLI operation succeeded outside the sandbox without proxy",
+  "limits": "No function invocation, authenticated business request, cloud database read/write, storage operation, real delivery batch or experience-version validation was performed. Source equality does not prove runtime business acceptance."
+}

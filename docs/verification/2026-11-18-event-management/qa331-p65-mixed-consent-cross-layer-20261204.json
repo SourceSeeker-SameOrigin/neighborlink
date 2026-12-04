@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-04",
+  "command": "node docs/verification/2026-11-18-event-management/qa331-p65-mixed-consent-cross-layer.cjs",
+  "scope": "actual P65 page and station entry with synthetic local transaction records and photo IDs",
+  "source": {"miniprogramTree": "ee8d7b275180d24474e54e811c473d22f630a096", "stationTree": "176da36a51aeb2f28cec8c44a304e64409e1623c"},
+  "result": "pass",
+  "firstItem": {"status": "delivered", "ledgerBeforeSecondItem": 0},
+  "secondItem": {"consentInitiallyAllowed": true, "revokedDuringSyntheticMedia": true, "recordDeliveryStatus": "skipped", "storedPhotoReference": false},
+  "final": {"batchStatus": "done", "itemStatuses": ["delivered", "skipped"], "grossFen": 50, "providerFen": 40, "ledgerCount": 1, "duplicatePageActionAddedCalls": 0},
+  "limits": "No native camera, real upload, real resident revocation, cloud transaction or actual orphan file was tested. QA330 photo cleanup decision remains pending."
+}
