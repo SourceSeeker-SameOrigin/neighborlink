@@ -70,11 +70,53 @@ async function run() {
   assert.equal(calls.length, beforeDuplicate);
   assert.equal(modals.length, 0);
 
+  const mixed = setup();
+  assert.equal((await mixed.callStation('acceptBatch')).ok, true);
+  const mixedCalls = [], mixedModals = [];
+  const mixedEnv = runtime(async (name, action, data) => {
+    assert.equal(name, 'station');
+    mixedCalls.push({ action, data: structuredClone(data) });
+    const result = await mixed.call(name, action, data);
+    if (!result.ok) throw Object.assign(Error(result.message), { code: result.code });
+    return result.data;
+  }, { media: { uploadPhotos: async () => ['cloud://synthetic/station/batch-A/photo-0.jpg'] } });
+  mixedEnv.app.globalData.user = { _id: 'u', roles: ['provider'], communityId: 'c' };
+  mixedEnv.wx.showModal = options => mixedModals.push(options);
+  const mixedPage = mixedEnv.instance('miniprogram/station/batch/batch.js');
+  mixedPage.onLoad({ id: 'batch-A' });
+  mixedPage.options = { id: 'batch-A' };
+  mixedPage.visible = true;
+  await mixedPage.load();
+  await mixedPage.start();
+  await mixedPage.delivered(event('item-0'));
+  assert.equal(mixed.batch().items[0].status, 'delivered');
+  assert.equal(mixed.batch().items[0].photoFileId, 'cloud://synthetic/station/batch-A/photo-0.jpg');
+  assert.equal(mixedCalls.filter(call => call.action === 'checkDoorDeliveryConsent').length, 1);
+  assert.equal((mixed.data.ledger || []).length, 0);
+  const mixedJob = mixedPage.failed(event('item-1'));
+  await tick();
+  assert.equal(mixedModals.length, 1);
+  mixedModals.pop().success({ confirm: true, content: '门口无人' });
+  await mixedJob;
+  assert.equal(mixed.batch().status, 'done');
+  assert.equal(mixed.batch().items[1].failReason, '门口无人');
+  assert.equal(mixed.data.ledger.length, 1);
+  assert.equal(mixed.data.ledger[0].amounts.gross, 50);
+  assert.equal(mixed.data.ledger[0].amounts.provider, 40);
+  assert.equal(mixedPage.data.batch.status, 'done');
+  const mixedBeforeDuplicate = mixedCalls.length;
+  await mixedPage.delivered(event('item-0'));
+  assert.equal(mixedCalls.length, mixedBeforeDuplicate);
+  assert.equal(mixed.data.ledger.length, 1);
+
   return { scope: 'actual P65 page + actual station entry; synthetic local transaction data only',
-    result: 'pass', actions: calls.map(call => call.action),
-    reasons: recordCalls.map(call => call.data.reason), batchStatus: backend.batch().status,
-    itemStatuses: backend.batch().items.map(item => item.status),
-    grossFen: backend.batch().amounts.gross, ledgerCount: (backend.data.ledger || []).length,
+    result: 'pass', allFailed: { actions: calls.map(call => call.action),
+      reasons: recordCalls.map(call => call.data.reason), batchStatus: backend.batch().status,
+      itemStatuses: backend.batch().items.map(item => item.status),
+      grossFen: backend.batch().amounts.gross, ledgerCount: (backend.data.ledger || []).length },
+    mixed: { actions: mixedCalls.map(call => call.action), batchStatus: mixed.batch().status,
+      itemStatuses: mixed.batch().items.map(item => item.status), grossFen: mixed.data.ledger[0].amounts.gross,
+      providerFen: mixed.data.ledger[0].amounts.provider, ledgerCount: mixed.data.ledger.length },
     cloudCalls: 0 };
 }
 
