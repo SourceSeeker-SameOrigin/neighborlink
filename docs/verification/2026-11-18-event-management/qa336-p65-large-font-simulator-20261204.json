@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-04",
+  "scope": "isolated WeChat developer simulator, iPhone 5 320x568, font size 23, display scale 60%",
+  "tool": "微信开发者工具 Stable 2.01.2510290 / WeChatLib 3.18.2",
+  "project": "/tmp/jinlin-qa325-p65-20261204",
+  "sourceMatch": "batch.js, batch.wxml, batch.wxss and batch.json each match the current product page byte for byte",
+  "environment": "touristappid; station calls intercepted by local synthetic stub; no real cloud request",
+  "observed": [
+    "P64 showed the synthetic two-door batch; first accept failed and showed 重新加载; second accept entered P65.",
+    "P65 showed two door labels and 开始配送 at font size 23; first start failed and showed 重新加载; second start showed two pairs of 拍照并登记送达 and 标记未送达 buttons.",
+    "The first door's 标记未送达 button opened an editable native modal; cancel returned to the two pending doors.",
+    "The second door's 标记未送达 button opened an editable native modal. Entering QA336-large-font and confirming displayed 未送达 · QA336-large-font in both accessibility state and simulator screenshot; the pending count changed from two to one."
+  ],
+  "result": "partial simulator pass for visible and clickable controls, editable reason, and rendered result",
+  "limits": "The IDE pane covered the simulator's far right edge in the captured window, so full-width clipping is not signed off. Developer-tool WAWorker internal errors appeared while the simulated page still progressed; their product impact is not established. No real provider role, camera, cloud write, experience-version execution or physical-device keyboard was tested."
+}
