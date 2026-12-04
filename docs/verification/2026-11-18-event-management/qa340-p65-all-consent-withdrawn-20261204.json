@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-04",
+  "scope": "actual P65 page and station entry with local transaction fixture; both residents withdrew before their consent checks",
+  "source": {"miniprogramTree": "ee8d7b275180d24474e54e811c473d22f630a096", "stationTree": "176da36a51aeb2f28cec8c44a304e64409e1623c"},
+  "command": "node docs/verification/2026-11-18-event-management/qa340-p65-all-consent-withdrawn.cjs",
+  "result": "pass for local cross-layer consent and zero-billing path",
+  "afterFirstCheck": "first item skipped, second item pending, batch assigned, zero media calls and zero ledger rows",
+  "afterSecondCheck": "both items skipped, batch done, zero media and recordDelivery calls, zero ledger rows, gross zero and provider zero",
+  "afterOldActions": "no additional station requests",
+  "limits": "Consent states and transactions are synthetic. This does not exercise the QA330 post-consent media race, real cloud data, camera, storage, billing settlement or live experience version."
+}
