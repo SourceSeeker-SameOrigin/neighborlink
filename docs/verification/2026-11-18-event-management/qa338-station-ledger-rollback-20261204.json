@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-04",
+  "scope": "actual station entry with local transactional fixture; one-shot synthetic ledger write failure",
+  "source": {"stationTree": "176da36a51aeb2f28cec8c44a304e64409e1623c"},
+  "command": "node docs/verification/2026-11-18-event-management/qa338-station-ledger-rollback.cjs",
+  "result": "pass for both local fault-injection paths",
+  "cases": [
+    {
+      "path": "final recordDelivery failed",
+      "afterFailure": "batch assigned, final item pending, ledger zero, no additional committed writes",
+      "afterExplicitRetry": "batch done, final item failed, one ledger row, gross 50 fen, provider 40 fen",
+      "afterDuplicate": "no additional committed writes or ledger row"
+    },
+    {
+      "path": "final consent skip failed",
+      "afterFailure": "batch assigned, final item pending, ledger zero, no additional committed writes",
+      "afterExplicitRetry": "batch done, final item skipped, one ledger row, gross 50 fen, provider 40 fen",
+      "afterDuplicate": "no additional committed writes or ledger row"
+    }
+  ],
+  "limits": "The transaction and ledger fault are synthetic. No development-cloud transaction, real delivery, billing settlement, photo or experience-version request was exercised."
+}
