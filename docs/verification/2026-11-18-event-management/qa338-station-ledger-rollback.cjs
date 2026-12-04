@@ -102,4 +102,4 @@ if (require.main === module) run().then(result => console.log(JSON.stringify(res
   console.error(error);
   process.exitCode = 1;
 });
-module.exports = { run };
+module.exports = { run, failNextLedgerWrite };
