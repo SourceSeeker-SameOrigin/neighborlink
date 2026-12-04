@@ -53,7 +53,10 @@ Page({
         { loading: false, silent: true, redirectOnForbidden: false,
           isActive: () => this.current(context) });
       if (!this.current(context)) return;
-      if (result?.cleaned || result?.retained) this.untrackPhoto(request, fileId);
+      if (result?.cleaned || result?.retained) {
+        try { this.untrackPhoto(request, fileId); }
+        catch (_) { this.setData({ localCleanupCount: 0 }); }
+      }
       else this.setData({ error: '照片清理结果待核对，请点击重试清理' });
     } catch (_) {
       if (this.current(context)) this.setData({ error: '照片清理未完成，请点击重试清理' });
@@ -220,7 +223,13 @@ Page({
               throw Error('住户已撤回授权，已跳过');
             }
           } });
-        if (files[0]) this.trackPhoto(request, files[0]);
+        if (files[0]) {
+          try { this.trackPhoto(request, files[0]); }
+          catch (_) {
+            await this.cleanupPhoto(request, files[0]);
+            throw Error('本机无法保存照片状态，请重新拍照');
+          }
+        }
         request.result = { files };
       }
       catch (error) { request.result = { error }; }
