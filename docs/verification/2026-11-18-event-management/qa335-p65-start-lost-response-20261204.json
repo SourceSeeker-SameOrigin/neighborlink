@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-04",
+  "scope": "actual P65 page and station entry with local transaction fixture; first successful startBatch response dropped",
+  "command": "node docs/verification/2026-11-18-event-management/qa335-p65-start-lost-response.cjs",
+  "result": "pass for reproduction",
+  "afterLostResponse": "server batch started with one write; page still shows not started and synthetic lost-response error",
+  "afterSecondClick": "second startBatch call is idempotent with zero additional writes; page automatically reads providerBatch and shows started",
+  "startCalls": 2,
+  "startWrites": 1,
+  "ledgerCount": 0,
+  "limits": "No real network failure or cloud business invocation. First lost response leaves a stale page until retry or read; actual experience version and live frequency are unknown."
+}
