@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { runtime } = require('../2026-11-09-remediation/page-fixture.cjs');
 const { setup } = require('./station-delivery-cloud.cjs');
 
-async function scenario(revokeAt, failDelete = false) {
+async function scenario(revokeAt, failDelete = false, storageFailure = false) {
   const backend = setup();
   assert.equal((await backend.callStation('acceptBatch')).ok, true);
   const calls = [];
@@ -17,6 +17,7 @@ async function scenario(revokeAt, failDelete = false) {
     return result.data;
   });
   env.app.globalData.user = { _id: 'u', roles: ['provider'], communityId: 'c' };
+  if (storageFailure) env.wx.setStorageSync = () => { throw Error('合成本机存储失败'); };
   env.wx.chooseMedia = options => {
     chooseCalls++;
     if (revokeAt === 'after-camera') resident.prefs.doorDelivery = false;
@@ -36,12 +37,13 @@ async function scenario(revokeAt, failDelete = false) {
   if (revokeAt === 'before-camera') resident.prefs.doorDelivery = false;
   backend.faults.failDeleteFile = failDelete;
   await page.delivered({ currentTarget: { dataset: { id: 'item-0' } } });
-  assert.equal(page.data.batch.items[0].status, revokeAt === 'none' ? 'delivered' : 'skipped');
-  assert.equal(backend.batch().items[0].status, revokeAt === 'none' ? 'delivered' : 'skipped');
+  const expectedStatus = storageFailure ? 'pending' : revokeAt === 'none' ? 'delivered' : 'skipped';
+  assert.equal(page.data.batch.items[0].status, expectedStatus);
+  assert.equal(backend.batch().items[0].status, expectedStatus);
   assert.equal(page.data.busy, false);
   assert.equal(uploadCalls, ['after-upload', 'none'].includes(revokeAt) ? 1 : 0);
   assert.equal(chooseCalls, revokeAt === 'before-camera' ? 0 : 1);
-  assert.equal(backend.deleted.length, revokeAt === 'after-upload' && !failDelete ? 1 : 0);
+  assert.equal(backend.deleted.length, (revokeAt === 'after-upload' && !failDelete) || storageFailure ? 1 : 0);
   if (revokeAt === 'after-upload' && failDelete) {
     assert.equal(page.data.localCleanupCount, 1);
     assert.equal(backend.batch().photoCleanupPending.length, 1);
@@ -51,7 +53,8 @@ async function scenario(revokeAt, failDelete = false) {
     assert.equal(backend.batch().photoCleanupPending.length, 0);
     assert.equal(page.data.localCleanupCount, 0);
   } else assert.equal(page.data.localCleanupCount, 0);
-  const result = { revokeAt, failDelete, chooseCalls, uploadCalls, deleted: backend.deleted.length,
+  if (storageFailure) assert.match(page.data.error, /本机无法保存照片状态/);
+  const result = { revokeAt, failDelete, storageFailure, chooseCalls, uploadCalls, deleted: backend.deleted.length,
     status: backend.batch().items[0].status, recordCalls: calls.filter(action => action === 'recordDelivery').length,
     cleanupPending: (backend.batch().photoCleanupPending || []).length };
   page.onUnload();
@@ -64,6 +67,7 @@ async function run() {
     results.push(await scenario(point));
   }
   results.push(await scenario('after-upload', true));
+  results.push(await scenario('none', false, true));
   return { scope: 'actual page, media utility and station entry; synthetic local data only', results,
     realCloudCalls: 0 };
 }
