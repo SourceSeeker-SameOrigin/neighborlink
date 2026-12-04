@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-04",
+  "scope": "P64/P65 isolated simulator at iPhone 5 320x568, font size 23, display scale 60%",
+  "tool": "微信开发者工具 Stable 2.01.2510290 / WeChatLib 3.18.1",
+  "project": "/tmp/jinlin-qa325-p65-20261204",
+  "environment": "touristappid; station APIs intercepted locally; synthetic two-door batch",
+  "observed": [
+    "P64 batch label, two-door count, synthetic price and 接整批 button were visible at font size 23.",
+    "First 接整批 click showed the synthetic failure and 重新加载; after reload, the button was visible again.",
+    "Second 接整批 call returned through the local stub. Persisted calls were providerHall, acceptBatch, providerHall, acceptBatch, providerBatch; accepted was true and both items remained pending."
+  ],
+  "interruption": "After the successful second accept click, Computer Use returned cgWindowNotFound on repeated P65 reads; reopening the same project and resetting the Computer Use session did not restore a readable window. No P65 visual or action result is counted for this font setting.",
+  "productDefectEstablished": false,
+  "limits": "P64 content visibility is a partial simulator observation, not large-font page signoff; no real role, cloud write, payment or experience-version action."
+}
