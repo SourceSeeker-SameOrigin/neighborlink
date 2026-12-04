@@ -24,6 +24,15 @@
     "recordDelivery": {"count": 1, "batchId": "synthetic-batch", "itemId": "synthetic-door-a", "status": "failed", "reason": ""},
     "persistedItems": ["failed", "pending"]
   },
+  "handlerBoundaryFollowup": {
+    "scope": "actual P65 page in isolated runtime; synthetic wx.showModal result, not native text input",
+    "pass": 29,
+    "fail": 0,
+    "nonemptyReason": "recordDelivery.reason exactly 合成原因",
+    "emptyReason": "recordDelivery.reason exactly empty string",
+    "cancel": "zero recordDelivery calls",
+    "jest": "55 suites, 653 tests passed"
+  },
   "limits": [
     "Optional reason field did not visibly accept attempted text entry; nonempty reason path is unverified.",
     "Native camera, media upload, real delivery role, real batch, cloud persistence and user visual signoff were not tested.",

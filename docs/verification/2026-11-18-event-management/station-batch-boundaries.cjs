@@ -63,6 +63,14 @@ async function run() {
     await tick(); if (s.modals[0]) s.modals[0].success({ confirm: action !== 'cancel', content: '合成原因' }); await job;
     e.writes = s.calls.filter(c => ['startBatch', 'recordDelivery'].includes(c.action)); assert.equal(e.writes.length, action === 'cancel' ? 0 : 1);
     if (e.writes.length) assert.equal(e.writes[0].data.batchId, 'batch-A');
+    if (action === 'failed') assert.equal(e.writes[0].data.reason, '合成原因');
+  });
+  await check('failed-empty-reason', async e => {
+    const s = await setup(); const job = s.page.failed(event); await tick();
+    s.modals[0].success({ confirm: true, content: '' }); await job;
+    e.writes = s.calls.filter(c => c.action === 'recordDelivery');
+    assert.equal(e.writes.length, 1);
+    assert.equal(e.writes[0].data.reason, '');
   });
   await check('start-failure-then-retry', async e => {
     const s = await setup(); s.page.data.batch.startedAt = null; s.state.startFailures = 1;
