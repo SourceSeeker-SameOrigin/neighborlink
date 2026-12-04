@@ -379,6 +379,66 @@ async function checkDoorDeliveryConsent(event, { openid }) {
   });
 }
 
+function cleanupHash(fileId) {
+  return crypto.createHash('sha256').update(fileId).digest('hex');
+}
+
+async function deletePendingPhoto(batchId, fileId, hash) {
+  let result;
+  try { result = await cloud.deleteFile({ fileList: [fileId] }); }
+  catch (_) { ensure(false, '照片清理失败，请点击重试清理', 'E_STORAGE'); }
+  ensure(result && Array.isArray(result.fileList) && result.fileList.length === 1 &&
+    result.fileList[0].status === 0, '照片清理失败，请点击重试清理', 'E_STORAGE');
+  return atomic(db, async transaction => {
+    const current = await read(transaction, 'deliveryBatches', batchId);
+    ensure(current, '批次不存在，请重新加载', 'E_BAD_STATE');
+    const pending = current.photoCleanupPending || [];
+    if (pending.some(row => row.hash === hash && row.fileId === fileId)) {
+      await transaction.collection('deliveryBatches').doc(batchId).update({ data: {
+        photoCleanupPending: pending.filter(row => row.hash !== hash), updatedAt: new Date()
+      } });
+    }
+    return { cleaned: true, pendingCount: (current.photoCleanupPending || []).filter(row => row.hash !== hash).length };
+  });
+}
+
+async function cleanupDeliveryPhoto(event, { openid }) {
+  const { provider, batch } = await assignedBatch(event.batchId, openid);
+  text(event.itemId, '门牌记录');
+  const fileId = fileInFolder(event.photoFileId, 'station/' + batch._id);
+  const hash = cleanupHash(fileId);
+  const claim = await atomic(db, async transaction => {
+    const { current } = await readAssignedBatch(transaction, batch, provider, openid);
+    ensure((current.items || []).some(item => item._id === event.itemId), '门牌记录不存在', 'E_BAD_STATE');
+    if ((current.items || []).some(item => item.photoFileId === fileId)) return { retained: true };
+    const hashes = current.photoCleanupHashes || [];
+    const pending = current.photoCleanupPending || [];
+    if (hashes.includes(hash)) return { claimed: pending.some(row => row.hash === hash && row.fileId === fileId) };
+    ensure(hashes.length < 1000 && pending.length < 100, '待清理照片过多，请联系管理员处理', 'E_STORAGE');
+    await transaction.collection('deliveryBatches').doc(current._id).update({ data: {
+      photoCleanupHashes: [...hashes, hash],
+      photoCleanupPending: [...pending, { hash, fileId, itemId: event.itemId }], updatedAt: new Date()
+    } });
+    return { claimed: true };
+  });
+  if (claim.retained) return { retained: true, cleaned: false };
+  if (!claim.claimed) return { cleaned: true, pendingCount: 0 };
+  return deletePendingPhoto(batch._id, fileId, hash);
+}
+
+async function retryDeliveryPhotoCleanup(event, { openid }) {
+  const { batch } = await assignedBatch(event.batchId, openid);
+  const pending = (batch.photoCleanupPending || []).slice(0, 10);
+  let cleaned = 0;
+  for (const row of pending) {
+    fileInFolder(row.fileId, 'station/' + batch._id);
+    try { await deletePendingPhoto(batch._id, row.fileId, row.hash); cleaned++; }
+    catch (_) { /* Keep this server-side retry record. */ }
+  }
+  const current = await assignedBatch(event.batchId, openid);
+  return { cleaned, pendingCount: (current.batch.photoCleanupPending || []).length };
+}
+
 async function recordDelivery(event, { openid }) {
   const { provider, batch } = await assignedBatch(event.batchId, openid);
   ensure(batch.status === 'assigned' && batch.startedAt, '请先开始配送', 'E_BAD_STATE');
@@ -392,6 +452,8 @@ async function recordDelivery(event, { openid }) {
     const index = (current.items || []).findIndex(item => item._id === event.itemId);
     ensure(index >= 0, '门牌记录不存在');
     const item = current.items[index];
+    if (event.status === 'delivered') ensure(!(current.photoCleanupHashes || []).includes(cleanupHash(event.photoFileId)),
+      '本次照片已标记清理，请重新拍照', 'E_BAD_STATE');
     ensure(item.consented === true, '该住户未同意送上门');
     ensure(item.userId, '门牌缺少住户关联，请联系驿站管理员', 'E_CONFIG');
     const resident = await read(transaction, 'users', item.userId);
@@ -439,5 +501,6 @@ async function recordDelivery(event, { openid }) {
 }
 
 exports.main = server.entry({ setDoorDelivery, listMyBatches, exportStatement, lookupBatchCreation, providerHall, acceptBatch, providerBatch,
-  createBatch, startBatch, checkDoorDeliveryConsent, recordDelivery, applicationOptions, myApplication, apply,
+  createBatch, startBatch, checkDoorDeliveryConsent, recordDelivery, cleanupDeliveryPhoto,
+  retryDeliveryPhotoCleanup, applicationOptions, myApplication, apply,
   listApplications, reviewApplication }, ['resident', 'admin', 'station', 'provider'], 'station');

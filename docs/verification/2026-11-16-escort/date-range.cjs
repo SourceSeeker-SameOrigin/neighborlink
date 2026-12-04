@@ -27,8 +27,14 @@ async function checkZone() {
     await page.load();
     assert.deepEqual([page.data.escortDateStart, page.data.escortDateEnd, page.data.form.date],
       ['2026-12-31', '2027-01-30', '2027-01-01']);
+    assert.equal(page.data.escortDateOptions.length, 31);
+    assert.deepEqual([page.data.escortDateOptions[0], page.data.escortDateOptions[30], page.data.escortDateIndex],
+      ['2026-12-31', '2027-01-30', 1]);
+    page.escortDateChange({ detail: { value: '1' } });
+    assert.equal(page.data.form.date, '2027-01-01');
     const change = (p, date) => p.change({currentTarget:{dataset:{field:'date'}}, detail:{value:date}});
-    change(page, '2026-12-31');
+    page.escortDateChange({ detail: { value: '0' } });
+    assert.equal(page.data.form.date, '2026-12-31');
     await page.refreshQuote();
     assert.ok(page.data.quote);
     const suspended = newPage();
@@ -56,7 +62,8 @@ async function checkZone() {
     await restored.load();
     assert.equal(restored.data.escortDateNeedsSelection, true);
     assert.equal(restored.data.form.date, '2026-12-31');
-    change(restored, '2027-01-31');
+    restored.escortDateChange({ detail: { value: '30' } });
+    assert.equal(restored.data.form.date, '2027-01-31');
     await restored.refreshQuote();
     assert.equal(restored.data.escortDateNeedsSelection, false);
     assert.ok(restored.data.quote);

@@ -37,7 +37,8 @@ module.exports = function serviceForm(serviceCode, escortStartHint) {
       quote: null, amount: '--', couponOptions: [], couponsEnabled: false, pointsEnabled: false, pointsBalance: 0,
       pointsToUse: 0, visitsPerDayOptions: [1,2], entryMethods: ['门锁密码','当面交钥匙','物业钥匙盒'],
       taskChoices: petTaskChoices(defaults.pet.tasks),
-      petDateStart: '', petHasExpiredDates: false, placements: ['放门口', '当面交'], categories: ['搬重物 / 桶装水上楼', '陪老人线下办事', '其他'] },
+      petDateStart: '', petHasExpiredDates: false, escortDateOptions: [], escortDateIndex: 0,
+      placements: ['放门口', '当面交'], categories: ['搬重物 / 桶装水上楼', '陪老人线下办事', '其他'] },
     onLoad(options) {
       if (serviceCode === 'help' && options && options.idleTitle) {
         const title = options.idleTitle;
@@ -213,8 +214,14 @@ module.exports = function serviceForm(serviceCode, escortStartHint) {
       const start = ymd(now), end = ymd(addDays(now, 30));
       const date = this.data.form.date || ymd(addDays(now, 1));
       const reselect = date < start || date > end;
-      if (start !== this.data.escortDateStart || date !== this.data.form.date || reselect !== this.data.escortDateNeedsSelection) {
-        this.setData({ escortDateStart: start, escortDateEnd: end, 'form.date': date, escortDateNeedsSelection: reselect });
+      const options = start !== this.data.escortDateStart || !this.data.escortDateOptions?.length
+        ? Array.from({ length: 31 }, (_, offset) => ymd(addDays(now, offset))) : this.data.escortDateOptions;
+      const index = Math.max(0, options.indexOf(date));
+      if (start !== this.data.escortDateStart || end !== this.data.escortDateEnd ||
+          date !== this.data.form.date || reselect !== this.data.escortDateNeedsSelection ||
+          index !== this.data.escortDateIndex) {
+        this.setData({ escortDateStart: start, escortDateEnd: end, escortDateOptions: options,
+          escortDateIndex: index, 'form.date': date, escortDateNeedsSelection: reselect });
       }
       if (escortStartHint && this.data.community) {
         const hint = reselect ? '' : escortStartHint(this.data.community.dutyWindows, date, this.data.form.blocks, now);
@@ -225,6 +232,15 @@ module.exports = function serviceForm(serviceCode, escortStartHint) {
         this.setData({ quote: null, amount: '--', quoteLoading: false, quoteError: '' });
       }
       return !reselect;
+    },
+    escortDateChange(event) {
+      if (serviceCode !== 'escort') return;
+      this.checkEscortDate();
+      const index = Number(event.detail.value);
+      const date = this.data.escortDateOptions[index];
+      if (!Number.isInteger(index) || !date ||
+          (date === this.data.form.date && !this.data.escortDateNeedsSelection)) return;
+      this.change({ currentTarget: { dataset: { field: 'date' } }, detail: { value: date } });
     },
     checkBookingDates(now = new Date()) {
       if (serviceCode === 'escort') return this.checkEscortDate(now);

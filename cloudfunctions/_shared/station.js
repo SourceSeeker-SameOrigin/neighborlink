@@ -97,6 +97,7 @@ function providerBatchView(batch) {
 
 function providerBatchDetail(batch) {
   return { ...providerBatchView(batch), startedAt: batch.startedAt || null,
+    photoCleanupPendingCount: (batch.photoCleanupPending || []).length,
     items: (batch.items || []).filter(item => item.consented === true).map(({ _id, buildingName, unit, room, status, photoFileId, at, failReason }) =>
       ({ _id, buildingName, unit, room, status, photoFileId: photoFileId || null, at: at || null, failReason: failReason || '' })) };
 }

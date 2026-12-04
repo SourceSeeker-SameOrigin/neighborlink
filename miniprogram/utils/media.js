@@ -5,6 +5,7 @@ async function uploadPhotos(folder, count = 1, options = {}) {
   const result = await new Promise((resolve, reject) => wx.chooseMedia({ count, mediaType: ['image'],
     sourceType: ['camera'], sizeType: ['compressed'], success: resolve, fail: reject }));
   if (typeof options.onChosen === 'function') options.onChosen();
+  if (typeof options.beforeUpload === 'function') await options.beforeUpload();
   const files = [];
   const loading = options.loading !== false;
   if (loading) wx.showLoading({ title: '正在上传照片', mask: true });
