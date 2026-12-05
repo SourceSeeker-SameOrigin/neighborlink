@@ -1,0 +1,55 @@
+{
+  "case": "QA346",
+  "date": "2026-12-04",
+  "scope": "P65 current product page in an isolated WeChat developer simulator",
+  "experienceVersion": "0.1.15 confirmed on platform by user; this run used a local guest fixture, not the platform package",
+  "project": "/tmp/jinlin-qa346-p65-20261204",
+  "environment": {
+    "appid": "touristappid",
+    "device": "iPhone 12/13 (Pro), 390x844, display scale 60%, font 23",
+    "devtools": "WeChat DevTools Stable 2.01.2510290, WeChatLib 3.18.2",
+    "businessAPI": "all station calls intercepted by a synthetic local stub",
+    "media": "no camera or upload invoked"
+  },
+  "sourceMatch": {
+    "productMiniprogramTree": "3e57790b55dc33af52a8c01a82d527fdf1ee0893",
+    "batchJsSha256": "69f5cb4f9e86a59a7833fb8e8cb4ab9b45cdfd2297f2fa707ce37df78b9dd1a9",
+    "batchWxmlSha256": "c5e545bb9cf7809a7bb056ebccaa5cde9da7f996f69cde34206f85ce1aa52bb4",
+    "batchWxssSha256": "b9be0a54f263c353c5d7fd5a36d311476549abb6f512bb0841e7270fcb57a7cb",
+    "batchJsonSha256": "f747593373fa82565205f6e81debfdcd50c0e76824e941e37bc60dfe02d9337c",
+    "comparison": "all four P65 page files matched the product byte for byte"
+  },
+  "cases": [
+    {
+      "name": "recordDelivery wrote then lost response",
+      "action": "native editable modal entered QA346-lost and confirmed",
+      "stubSequence": ["providerBatch", "recordDelivery", "providerBatch"],
+      "recordCalls": 1,
+      "readCalls": 2,
+      "serverStatus": "failed",
+      "visibleResult": "未送达 · QA346-lost; pending count 0; old action buttons absent",
+      "result": "passed for simulated lost-response reconciliation"
+    },
+    {
+      "name": "server photo cleanup pending",
+      "initialPendingCount": 1,
+      "visibleBefore": "有照片待核对或清理，请完成后再离开。 and 重新核对并清理 button",
+      "action": "clicked 重新核对并清理",
+      "stubSequence": ["providerBatch", "retryDeliveryPhotoCleanup", "providerBatch"],
+      "retryCalls": 1,
+      "readCalls": 2,
+      "finalPendingCount": 0,
+      "visibleAfter": "cleanup card absent; pending door action buttons still present",
+      "result": "passed for simulated server pending-count recovery"
+    }
+  ],
+  "limits": [
+    "The fixture did not exercise a real provider account, camera, cloud file or database transaction.",
+    "WeChat DevTools tourist mode reported WAWorker bg/__global errors while the target page continued to run; their root cause was not determined.",
+    "The CLI showed a tourist AppID change warning; local compilation and both target interactions still completed.",
+    "This run does not independently execute the 0.1.15 package obtained from the WeChat platform."
+  ],
+  "realCloudCalls": 0,
+  "realOrders": 0,
+  "newDecisionRequired": false
+}
