@@ -1,0 +1,19 @@
+{
+  "case": "QA398",
+  "date": "2026-12-05",
+  "target": "核对历史待决与当前验收表状态",
+  "source": "pending-decisions-after-qa269-20261129.md 当前章节及实际页面/云函数合成回归",
+  "checks": [
+    "qa288-ad-detail-path-repro.cjs：无编号商家/活动广告目标均显示“目标需更新”，业务详情读取 0；带编号的两种目标对照可传正确参数；退出码 0。",
+    "qa289-bind-nearby-selection-repro.cjs：定位附近仅 1 个合成小区时，选择器仍包含 nearby 与 remote 两个小区；退出码 0。",
+    "qa291-door-delivery-failure-feedback-repro.cjs：合成同意保存被拒后开关回退，页面保留“设置未确认”可见提示；退出码 0。",
+    "决策台账章节标题只有 QA373、QA376、QA391、QA395 四项仍标待统一决策；QA288、QA289、QA291 已批准 A 并完成本地回归，QA288 的 content 云函数已有更新回读记录。"
+  ],
+  "limits": [
+    "上述三项以合成广告、定位和同意写入运行，不代表真实广告点击、GPS 或云同意写后读已验收。",
+    "早期台账的修复前复现描述仍作为历史保留，不用于判断当前代码。",
+    "只核对本轮继续维护的 QA269 后决策章节；其他项目或旧台账的历史标题没有逐一重写。"
+  ],
+  "currentPendingDecisions": ["QA373", "QA376", "QA391", "QA395"],
+  "newDecisionRequired": false
+}
