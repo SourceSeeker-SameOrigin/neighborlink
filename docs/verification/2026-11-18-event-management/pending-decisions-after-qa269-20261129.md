@@ -453,3 +453,5 @@ QA373 证据：`qa373-admin-orders-filter-during-load-repro.cjs` 以合成管理
 QA376 证据：`qa376-admin-orders-loading-role-banner-repro.cjs` 的实际页面合成管理员对照在读取前为 `isAdmin=true/readOnly=false`，读取中为 `isAdmin=false/readOnly=true`，成功后恢复；云调用 0、业务写入 0。见 `qa376-admin-orders-loading-role-banner-20261205.json`。模拟器辅助功能树的三次加载中提示与该状态一致；尚未直接运行体验版包。
 
 2026-12-05 QA377 P22 小区配置只读续验：原项目 375 宽模拟器从管理看板实点进入 P22，加载完成后辅助功能树回读小区资料、楼栋与单元、驿站、值班、食堂、服务分成、服务价格及全局配置；价格区与下屏全局关键词及保存入口取得截图回读。未编辑、切小区或保存。回看月卡计划中段时窗口控制返回 `noWindowsAvailable`，该区域本轮不计视觉通过，也不据此判断产品故障。真实写后读、跨小区草稿、月卡锁定及体验版包仍待验。见 `qa377-admin-community-readonly-simulator-20261205.json`；无新增待统一决策项。
+
+2026-12-05 QA378 P23 海报码隔离续验：实际页面 `admin-poster-boundaries.cjs` 15/15、`qa232-poster-first-session-race.cjs` 4/4、`qa253-admin-poster-role-repro.cjs` 3/3，共 22 项通过。QA232 旧断言未接受当前“管理员权限已变化”提示，扩展文案断言后通过；未改业务代码。均为合成身份、目录与原生回调，云调用和相册写入被拦截。开发者工具窗口本轮重连报 `cgWindowNotFound`，未取得新 P23 模拟器回读；真实海报码生成、下载、相册与体验版包仍待验。见 `qa378-admin-poster-regression-20261205.json`；无新增待统一决策项。

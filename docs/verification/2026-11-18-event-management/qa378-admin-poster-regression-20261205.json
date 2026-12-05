@@ -1,0 +1,17 @@
+{
+  "case": "QA378",
+  "date": "2026-12-05",
+  "target": "P23 海报码实际页面隔离回归",
+  "method": "运行 admin-poster-boundaries.cjs、qa232-poster-first-session-race.cjs、qa253-admin-poster-role-repro.cjs；合成身份、目录与原生回调，云调用和相册写入均被拦截",
+  "results": [
+    { "script": "admin-poster-boundaries.cjs", "passed": 15, "failed": 0 },
+    { "script": "qa232-poster-first-session-race.cjs", "passed": 4, "failed": 0 },
+    { "script": "qa253-admin-poster-role-repro.cjs", "passed": 3, "failed": 0 }
+  ],
+  "harnessChange": "qa232 原断言只接受身份变化/只有运营管理员文案，当前页面在身份或管理员资格失效时显示管理员权限已变化；扩展断言接受两种撤权提示后四项通过，未改业务代码。",
+  "limits": [
+    "本轮尝试重连微信开发者工具时返回 cgWindowNotFound，未取得新的 P23 原项目模拟器回读。",
+    "隔离回归不等于真实目录、二维码生成、下载、相册保存或体验版包验收。"
+  ],
+  "newDecisionRequired": false
+}
