@@ -1,3 +1,4 @@
+// Historical pre-fix reproduction; expected to fail after QA358 recommended A.
 // Actual P07 page; synthetic resident and intercepted list reads. No cloud or order writes.
 const assert = require('node:assert/strict');
 const { runtime } = require('../2026-11-09-remediation/page-fixture.cjs');

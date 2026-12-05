@@ -8,6 +8,7 @@ Page({
   onHide() {
     this._hidden = true;
     this.invalidateReads();
+    this._loadPhase = null;
     this._ownerId = null;
     this.setData({ orders: [], hasMore: false, loading: false, error: '' });
     wx.removeTabBarBadge({ index: 1 });
@@ -22,9 +23,12 @@ Page({
   onReachBottom() { if (this.data.hasMore && !this.data.loading) this.load(); },
   groupChange(event) {
     const group = event.currentTarget.dataset.group;
-    if (!this.visible() || !this.data.groups.some(item => item.code === group) ||
-        this._ownerId !== getApp().globalData.user?._id) return;
-    this.setData({ group }); return this.load(true);
+    if (!this.visible() || !this.data.groups.some(item => item.code === group)) return;
+    this.setData({ group, orders: [], hasMore: true, error: '' });
+    // During a reset's session check, keep only the last tab choice. That read has not
+    // sent a list request yet and will use this.data.group after authentication.
+    if (this._loadPhase === 'session-reset' && this.data.loading) return;
+    return this.load(true);
   },
   retry() { return this.load(this.data.orders.length === 0); },
   async refreshUnread() {
@@ -48,8 +52,9 @@ Page({
     const sequence = (this.sequence || 0) + 1;
     this.sequence = sequence;
     const current = () => this.visible() && sequence === this.sequence;
-    const group = this.data.group, offset = reset ? 0 : this.data.orders.length;
+    const offset = reset ? 0 : this.data.orders.length;
     if (reset) this._ownerId = null;
+    this._loadPhase = reset ? 'session-reset' : 'session-more';
     this.setData({ loading: true, error: '', ...(reset ? { orders: [], hasMore: true } : {}) });
     try {
       const user = await getApp().ensureSession();
@@ -65,6 +70,8 @@ Page({
       }
       const active = () => current() && getApp().globalData.user?._id === user._id &&
         getApp().globalData.user?.communityId === user.communityId;
+      this._loadPhase = 'orders';
+      const group = this.data.group;
       const result = await api.call('order', 'listMine', { group, offset },
         { loading: false, silent: true, redirectOnForbidden: false, isActive: active });
       if (!current()) return;
@@ -75,6 +82,6 @@ Page({
       this._ownerId = user._id;
       this.setData({ orders: reset ? list : [...this.data.orders, ...list], hasMore: result.hasMore });
     } catch (error) { if (current()) this.setData({ ...(reset ? { orders: [], hasMore: false } : {}), error: error.message || '订单加载失败' }); }
-    finally { if (current()) this.setData({ loading: false }); }
+    finally { if (current()) { this._loadPhase = null; this.setData({ loading: false }); } }
   }
 });
