@@ -5,6 +5,13 @@ async function call(name, action, data = {}, options = {}) {
   const ownerId = userAtRequest?._id;
   const ownerCommunityId = userAtRequest?.communityId;
   const loading = options.loading !== false;
+  let released = false;
+  const releaseLoading = () => {
+    if (loading && !released) {
+      released = true;
+      if (--pending === 0) wx.hideLoading();
+    }
+  };
   if (loading && pending++ === 0) wx.showLoading({ title: '请稍候', mask: true });
   try {
     const response = await wx.cloud.callFunction({ name, data: { ...data, action } });
@@ -32,12 +39,13 @@ async function call(name, action, data = {}, options = {}) {
       changed.code = 'E_SESSION_CHANGED';
       error = changed;
     }
+    releaseLoading();
     const active = typeof options.isActive !== 'function' || options.isActive();
     if (active && !options.silent) wx.showToast({ title: error.message || '网络连接失败，请重试', icon: 'none' });
     if (active && options.redirectOnForbidden !== false && error.code === 'E_FORBIDDEN') wx.switchTab({ url: '/pages/index/index' });
     throw error;
   } finally {
-    if (loading && --pending === 0) wx.hideLoading();
+    releaseLoading();
   }
 }
 

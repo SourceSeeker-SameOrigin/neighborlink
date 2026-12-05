@@ -50,6 +50,7 @@ Page({
         throw Error('登录身份已变化，请重新加载');
       providerId = getApp().globalData.provider._id;
       serviceCommunityId = getApp().globalData.provider.communityId;
+      if (!current()) return;
       let status = this.statusContext;
       if (refreshStatus || !status || status.providerId !== providerId ||
           status.serviceCommunityId !== serviceCommunityId) {

@@ -53,7 +53,12 @@ Page({
   retry() { return this.load(this._failedReset !== false); },
   filter(event) {
     const statusIndex = Number(event.detail.value);
-    if (!this.currentOwner() || this.data.busy || !Number.isInteger(statusIndex) || statusIndex < 0 || statusIndex >= this.data.statuses.length) return;
+    if (this.data.busy || !Number.isInteger(statusIndex) || statusIndex < 0 || statusIndex >= this.data.statuses.length) return;
+    if (!this.scopeMatches(getApp().globalData.user)) {
+      this.sequence = (this.sequence || 0) + 1;
+      this.clearChangedScope();
+      return;
+    }
     this.setData({ statusIndex }); return this.load(true);
   },
   async load(reset = false) {
