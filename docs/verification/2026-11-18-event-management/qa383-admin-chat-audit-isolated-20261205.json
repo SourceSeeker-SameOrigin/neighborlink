@@ -1,0 +1,19 @@
+{
+  "case": "QA383",
+  "date": "2026-12-05",
+  "target": "P27 聊天记录审计实际页面隔离身份与撤权回归",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "package": "本地源码与合成案件/消息；非直接运行体验版 0.1.16",
+    "cloudReads": 0
+  },
+  "commands": [
+    { "command": "node docs/verification/2026-11-18-event-management/qa256-chat-audit-role-repro.cjs", "result": "3/3 passed", "exitCode": 0 },
+    { "command": "node docs/verification/2026-11-18-event-management/qa186-chat-audit-identity-repro.cjs", "result": "stalePreviewCount=0, staleReadCalls=[], oldTextStillVisible=false", "exitCode": 0 }
+  ],
+  "limits": [
+    "本轮未取得新 P27 模拟器页面回读；P26 当前列表为空，不能从举报行进入真实审计案件。",
+    "合成审计消息与拦截 API 不证明真实授权案件的审计、脱敏或云端分页。"
+  ],
+  "newDecisionRequired": false
+}
