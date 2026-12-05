@@ -305,6 +305,7 @@
 - 页面操作清点：load、duty、subscribeMore、saveReferralPoster、task、more。逐项触发，验证文字、数据、导航及失败恢复，不把事件存在当作功能通过。
 - 后端关联：order.subscriptionTemplates、provider.myStatus、provider.myTasks、provider.referralPoster、provider.setDuty。
 - 本轮检查：读取成功的无服务员资料状态、申请入口点击通过；QA18失败隔离通过。静态/隔离结果只覆盖对应检查范围。
+- 2026-12-05 QA365 隔离复跑：实际审核、登录与 P14–P17 页面接合成获批服务员资料，QA275 四页均 `ready=true` 且按档案读取，登录角色仍仅住户；QA277 两种居住/服务小区配送开关相反的对照，P14/P15 入口均与服务小区和服务端结果一致；QA279 P14 续页失败重试仍用偏移 20 并追加至 21 条。无真实云调用或已审服务员模拟器页面，不能计 P14 实景、值班、任务或收入通过；见 `qa365-provider-workbench-regression-20261205.json`。
 - 功能证据：未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF。
 - 未完成：已审核服务员上下班及实际任务；未完成的多尺寸/大字体/键盘及用户视觉签收另列
 - 记录：版本____ / 设备____ / 角色____ / U1–U7____ / F1–F6____ / 实际结果____ / 证据____ / 用户签收____。
