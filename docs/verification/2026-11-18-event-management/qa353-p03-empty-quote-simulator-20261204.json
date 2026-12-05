@@ -1,0 +1,22 @@
+{
+  "case": "QA353",
+  "date": "2026-12-04",
+  "target": "P03 express entry and empty pickup-code quote guard",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "appid": "wx2908c7661d0ed153",
+    "device": "iPhone 5, 320x568, display 62%, font 23",
+    "versionScope": "local original project; platform experience version 0.1.15 was previously confirmed by the user, but this observation is not a platform readback"
+  },
+  "observations": [
+    "After dismissing the 回收上门未开通 modal, the home accessibility tree exposed the 代取快递 entry.",
+    "Selecting 代取快递 eventually changed the simulator page path to pages/service/express and exposed the express form, address, station, pickup-code input, slot and price bar.",
+    "With an empty pickup-code input, tapping 重新报价 ended with 快递件数必须是有效范围内的整数. The total remained ¥-- and 确认下单 remained disabled."
+  ],
+  "limits": [
+    "The developer-tool screenshot continued to show the previous P67 page while the accessibility tree and page path showed P03; no P03 visual or touch-target acceptance is claimed.",
+    "Attempts to use unlabeled navigation controls did not confirm a return to the home page; P03 return flow remains unverified.",
+    "No order submission was possible from the observed disabled button. Whether the quote retry issued a cloud read is unknown; no cloud request count is claimed."
+  ],
+  "newDecisionRequired": false
+}
