@@ -1,0 +1,40 @@
+{
+  "case": "QA352",
+  "date": "2026-12-04",
+  "target": "P68 closed-feature entry and direct-page quote/create guard",
+  "experienceVersion": "user confirmed 0.1.15 on platform; observations used the local original project and an isolated page fixture",
+  "simulator": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "device": "iPhone 5, 320x568, font 23",
+    "communityLabel": "珺悦国际",
+    "accessibilityObservation": "home showed 回收上门 未开通; clicking it left the page path at pages/index/index and exposed 回收上门暂未开通 with an explanation and 知道了 action",
+    "visualAcceptance": false,
+    "limit": "The same-frame developer-tool screenshot still showed the prior P67 page while the accessibility tree showed the P68 closed-feature modal; the modal's visual layout and P68 page return chain were not signed off."
+  },
+  "isolatedPageFixture": {
+    "source": "actual miniprogram/recycle/order/order.js loaded with docs/verification/2026-11-09-remediation/page-fixture.cjs; synthetic resident and intercepted order API",
+    "cases": [
+      {
+        "name": "first selected-category quote denied with E_FEATURE_OFF",
+        "quoteCalls": 1,
+        "finalPricing": null,
+        "finalSlots": 0,
+        "visibleError": "该功能暂未开放",
+        "createCallsAfterSubmitHandler": 0,
+        "result": "passed"
+      },
+      {
+        "name": "successful first quote followed by E_FEATURE_OFF on next category selection",
+        "quoteCalls": 2,
+        "finalPricing": null,
+        "finalSlots": 0,
+        "visibleError": "该功能暂未开放",
+        "createCallsAfterSubmitHandler": 0,
+        "result": "passed"
+      }
+    ],
+    "realCloudCalls": 0,
+    "realOrders": 0
+  },
+  "newDecisionRequired": false
+}
