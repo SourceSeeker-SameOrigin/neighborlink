@@ -1,0 +1,15 @@
+{
+  "case": "QA373",
+  "date": "2026-12-05",
+  "target": "P19 订单管理加载中连续切换状态",
+  "method": "运行 qa373-admin-orders-filter-during-load-repro.cjs；实际 P19 页面、合成管理员和拦截的 admin.listOrders 响应，云调用 0、业务写入 0",
+  "control": "页面空闲时依次选择 12 个状态，请求 status 参数均与页面选项对应",
+  "observed": "初始全部读取完成；选择待接单并令请求在途，此时再选择已完成，第二次选择没有发请求，页面 statusIndex 仍为待接单；旧请求完成后最终仍为待接单。请求仅为全部和 paid。",
+  "codeCause": "P19 load(true) 开始时清空 _ownerId；filter() 在处理下一次选择前调用 currentOwner()，该检查因此失败并直接返回。",
+  "limits": [
+    "此为实际页面配合合成响应的稳定复现；开发者工具窗口本轮报 cgWindowNotFound，尚未取得原生滚轮在请求期间的实点回读。",
+    "未证明真实用户已遇到该问题，也未测试后台订单数据写入或体验版包。"
+  ],
+  "newDecisionRequired": true,
+  "recommended": "A：允许加载中选择最新状态并使旧请求失效；验证乱序成功/失败、同账号和换账号、错误重试。B：加载中禁用状态滚轮并明确提示等待。"
+}
