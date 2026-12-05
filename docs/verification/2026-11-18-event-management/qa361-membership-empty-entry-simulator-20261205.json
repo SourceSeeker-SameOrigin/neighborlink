@@ -1,0 +1,23 @@
+{
+  "case": "QA361",
+  "date": "2026-12-05",
+  "target": "P01 home monthly-card entry to P09 current-address empty state",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "appid": "wx2908c7661d0ed153",
+    "frontendTree": "3e57790b55dc33af52a8c01a82d527fdf1ee0893",
+    "device": "iPhone 5, 320x568, display 62%, font 23",
+    "scope": "Local original project in WeChat developer-tool simulator with an existing signed-in session; not a live experience-package version readback"
+  },
+  "observations": [
+    "From the logged-in home page, clicked 常用服务，看看月卡. The page path changed to pages/membership/index.",
+    "The P09 accessibility tree first showed 正在加载月卡…, then showed 当前地址暂无可购买月卡 and 你还没有月卡.",
+    "The same state displayed 月卡暂不支持自行退款，如需处理请联系客服。 No purchase control or available plan was observed in this empty state."
+  ],
+  "limits": [
+    "The screenshot still showed an older partially obscured order-list frame, so P09 visual layout, touch-target size and return path are not accepted.",
+    "Only the current signed-in address and its empty plan/card state were read. Available plans, purchase, payment, activation and task generation were not exercised.",
+    "Cloud request count and database records were not independently inspected. No purchase or other business mutation was triggered."
+  ],
+  "newDecisionRequired": false
+}
