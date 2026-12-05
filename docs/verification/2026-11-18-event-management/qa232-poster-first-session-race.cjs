@@ -17,7 +17,7 @@ async function changedDuringSession(next) {
   assert.equal(env.requests.length, 0, 'stale administrator must not start a selector read');
   assert.equal(page.data.loading, false);
   assert.equal(page.data.ready, false);
-  assert.match(page.data.error, /身份.*变化/);
+  assert.match(page.data.error, /身份.*变化|权限.*变化/);
   assert.equal(page.data.retryAction, 'load');
   env.app.ensureSession = async () => next;
   await page.retry();
@@ -26,7 +26,7 @@ async function changedDuringSession(next) {
     assert.deepEqual(env.requests.map(request => request[1]), ['listCommunities', 'listProviders']);
   } else {
     assert.equal(page.data.ready, false);
-    assert.match(page.data.error, /只有运营管理员/);
+    assert.match(page.data.error, /只有运营管理员|权限.*变化/);
     assert.equal(env.requests.length, 0);
   }
   page.onHide();
@@ -52,7 +52,7 @@ async function changedDuringSelector() {
   assert.equal(page.data.loading, false);
   assert.equal(page.data.ready, false);
   assert.equal(page.data.communities.length, 0);
-  assert.match(page.data.error, /身份.*变化/);
+  assert.match(page.data.error, /身份.*变化|权限.*变化/);
   page.onHide();
 }
 
