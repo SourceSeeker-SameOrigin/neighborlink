@@ -1,0 +1,17 @@
+{
+  "case": "QA372",
+  "date": "2026-12-05",
+  "target": "P21 实际页面筛选请求参数、旧响应隔离及失败重试",
+  "method": "运行 qa372-provider-filter-request-control.cjs；使用合成管理员与拦截的 admin.listProviders 响应，云调用 0，业务写入 0",
+  "results": [
+    { "case": "五状态参数映射", "actual": ["pending", "approved", "rejected", "suspended", ""], "passed": true },
+    { "case": "旧状态迟到响应", "actual": "旧 pending 在新 approved 之后返回，最终只显示新 approved 合成记录", "passed": true },
+    { "case": "读取失败后重试", "actual": "首次 pending 报合成错误，同状态重试后清错并显示合成记录", "passed": true }
+  ],
+  "jest": "55 suites / 653 tests passed",
+  "limits": [
+    "合成记录和拦截响应不证明真实云端非空列表、分页或管理员撤权。",
+    "未直接运行体验版 0.1.16 包，未执行审核或修改服务员资料。"
+  ],
+  "newDecisionRequired": false
+}
