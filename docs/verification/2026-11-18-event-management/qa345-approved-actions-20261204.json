@@ -5,7 +5,8 @@
   "approval": {
     "decision": "user said implement the pending decisions",
     "deviceRule": "user said all real-phone verification may use the simulator",
-    "platformReadback": "user refreshed WeChat public platform and reported experience version 0.1.14"
+    "platformReadbackBeforeUpload": "user refreshed WeChat public platform and reported experience version 0.1.14",
+    "platformReadbackAfterUpload": "user refreshed WeChat public platform and confirmed experience version 0.1.15"
   },
   "git": {
     "branch": "fix/dev-integration",
@@ -81,9 +82,16 @@
     "confirmedCurrentExperienceVersion": "0.1.14",
     "proposedNextExperienceVersion": "0.1.15",
     "appid": "wx2908c7661d0ed153",
-    "uploadCompleted": false,
+    "uploadCompleted": true,
+    "uploadTool": "official WeChat DevTools CLI using the running IDE port 16008",
+    "uploadResult": "exit code 0 and check-mark upload",
+    "uploadBytes": 1405764,
+    "uploadDescription": "QA324 QA330 QA333 QA341 体验版联调修复",
+    "platformConfirmedExperienceVersion": "0.1.15",
+    "platformReadbackSource": "user report after refresh; Codex could not independently read the restricted platform page",
     "autoReview": "official DevTools CLI preview escalation was rejected because specific non-public source/build payload and WeChat preview destination authorization were insufficient; review explicitly prohibited workarounds",
-    "nextAction": "seek explicit authorization for this fixed miniprogram tree to WeChat preview/experience service, then retry official CLI upload and read the platform version back"
+    "authorizationResolution": "user explicitly authorized the fixed tree, AppID, WeChat preview/experience destination and 0.1.15 overwrite; official upload then succeeded",
+    "remaining": "experience-version business flow and real cloud transaction/storage acceptance are not established by version readback"
   },
   "regression": {
     "jestSuitesPassed": 55,
