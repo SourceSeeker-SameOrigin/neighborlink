@@ -4,8 +4,26 @@
   "target": "P65 photo cleanup failure and explicit retry",
   "simulator": {
     "fixturePrepared": "/tmp/jinlin-qa346-p65-20261204",
-    "interactionCompleted": false,
-    "blocker": "WeChat DevTools was running but Computer Use returned cgWindowNotFound on two attempts; no click or screenshot from the failure branch was counted"
+    "interactionCompleted": true,
+    "priorBlocker": "The first attempt returned cgWindowNotFound; the developer-tool window recovered for this continuation.",
+    "environment": "isolated touristappid project, iPhone 12/13 (Pro), 390x844, 60% display scale, font 23; all station API calls intercepted locally",
+    "sourceMatch": "all four P65 page files matched the product miniprogram byte for byte (tree 3e57790b55dc33af52a8c01a82d527fdf1ee0893)",
+    "firstRetry": {
+      "visibleError": "照片清理未完成，请点击重试清理",
+      "visibleCard": "有照片待核对或清理，请完成后再离开。",
+      "visibleButton": "重新核对并清理",
+      "syntheticFailure": "first retryDeliveryPhotoCleanup call threw 合成清理失败; local fixture retained pending count 1"
+    },
+    "secondRetry": {
+      "visibleError": false,
+      "visibleCard": false,
+      "visibleButton": false,
+      "finalPendingCount": 0,
+      "cleanupAttempts": 2,
+      "stubSequence": ["providerBatch", "retryDeliveryPhotoCleanup", "retryDeliveryPhotoCleanup", "providerBatch"],
+      "recordDeliveryCalls": 0,
+      "result": "passed for simulated explicit recovery after first cleanup failure"
+    }
   },
   "localCrossLayer": {
     "script": "qa344-p65-photo-revocation-cross-layer.cjs",
@@ -27,5 +45,6 @@
   },
   "realCloudCalls": 0,
   "realPhotoDeletes": 0,
+  "limits": "Simulator used local synthetic data and did not independently execute the platform 0.1.15 business package or real cloud photo deletion.",
   "newDecisionRequired": false
 }
