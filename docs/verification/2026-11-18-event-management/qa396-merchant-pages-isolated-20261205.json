@@ -1,0 +1,26 @@
+{
+  "case": "QA396",
+  "date": "2026-12-05",
+  "target": "P56–P60 商家服务、订单、列表、详情和预约隔离续验",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "package": "本地源码加合成身份与拦截接口；非直接运行体验版 0.1.16",
+    "simulator": "开发者工具窗口本轮失联，未取得新的 P56–P60 界面回读"
+  },
+  "checks": [
+    "merchant-service-boundaries.cjs：P56 相关合成服务边界 45/45 通过，云写入 0。",
+    "qa280-merchant-paging-retry-repro.cjs：P56/P57 首批偏移 0，续页失败及重试偏移 20/20，均显示 21 条；真实云调用、服务和订单创建均为 0。",
+    "merchant-order-boundaries.cjs：P57 页面读写回调、身份、错误和续页等 63/63 通过；写操作仅本地拦截。",
+    "merchant-order-pagination.cjs：P57 合成数据库与页面分页 6/6 通过，真实云索引未验证。",
+    "merchant-list-ad-identity-boundaries.cjs：P58 合成商家列表与广告身份边界 6/6 通过。",
+    "merchant-detail-identity-boundaries.cjs：P59 合成详情、服务、举报及预约入口身份边界 6/6 通过。",
+    "qa242-merchant-booking-lookup-session-repro.cjs：P60 预约原请求找回会话 3 项对照通过、0 项边界失败。",
+    "qa250-merchant-dashboard-services-session-repro.cjs：P55/P56 工作台与服务会话 15 项对照通过、0 项边界失败。"
+  ],
+  "limits": [
+    "所有脚本退出码 0；合成写入不代表真实商家、订单或预约写入。",
+    "非空真实页面、图片、支付、退款及体验版包仍待验。"
+  ],
+  "newDecisionRequired": false,
+  "pendingDecisionsUnchanged": ["QA373", "QA376", "QA391", "QA395"]
+}
