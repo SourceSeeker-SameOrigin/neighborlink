@@ -1,0 +1,30 @@
+{
+  "case": "QA390",
+  "date": "2026-12-05",
+  "target": "P37 我的优惠券、P38 需求广场、P39 求助详情续验",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "device": "微信开发者工具原项目模拟器，iPhone 6/7/8，375x667，显示比例 62%",
+    "package": "本地源码模拟器；非直接运行体验版 0.1.16",
+    "identity": "现有已登录住户，珺悦国际"
+  },
+  "readback": [
+    "从首页实点“邻里互助”进入 board/list/list，标题“需求广场”、悬赏/求助/出行帮带三类标签与“正在加载…”可见。",
+    "页面加载后的下一次窗口读取报 cgWindowNotFound，重新获取开发者工具窗口仍报同一错误；本轮未取得 P38 最终列表或空态回读。",
+    "本轮未进入 P37、P39 页面；沿用既有界面证据，但不把它们计为本轮实景通过。"
+  ],
+  "isolatedChecks": [
+    "qa264-coupon-welcome-scope-repro.cjs：P37 同账号跨小区新人赠券重试 5/5 通过。",
+    "coupon-resident-boundaries.cjs：合成住户券中心/我的券边界 8/8 通过。",
+    "qa309-board-create-stale-list-navigation-repro.cjs：P38 旧住户入口不直接导航，刷新后当前住户可进入；退出码 0。",
+    "qa204-board-list-filter-pagination-repro.cjs：P38 正常、首批隐藏、部分可见和深度隐藏四类合成分页场景退出码 0；深度隐藏读取偏移 0/20/40/60/80/100 后仍找到第 101 条。",
+    "qa216-board-comments-pagination-repro.cjs：P39 101 条评论、前 100 条隐藏两种合成场景均可触达最后可见评论；退出码 0。",
+    "qa217-board-comment-response-reentry-repro.cjs：P39 原请求结果未知后重进只读找回、服务端原请求重放幂等；退出码 0。"
+  ],
+  "limits": [
+    "脚本使用合成用户和数据库，云接口均被拦截，本轮真实云业务写入 0。",
+    "P38 当前最终内容未知；窗口读取失败是工具观察失败，不能认定产品页面故障。",
+    "P37 实际赠券、P38 真正发布与跨区数据、P39 有效求助详情和评论/支付、四宽、体验版包及用户签收均待验。"
+  ],
+  "newDecisionRequired": false
+}

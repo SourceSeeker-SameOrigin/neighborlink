@@ -332,7 +332,7 @@ QA279 复跑：`node docs/verification/2026-11-18-event-management/qa279-provide
 
 QA280 复跑：`node docs/verification/2026-11-18-event-management/qa280-merchant-paging-retry-repro.cjs`。脚本退出 0 表示 P56/P57 失败续页的“重试”从偏移 20 回到 0 稳定复现；没有创建真实服务或订单。
 
-QA281 复跑：`node docs/verification/2026-11-18-event-management/qa281-all-page-return-old-business-response-scan.cjs`。脚本退出 0 表示 122 个可比较场景中 P35 旧成功清掉新状态稳定复现；其余 60 页的本轮合成拒绝对照无旧结果写入，不代表真实聊天或完整视觉验收。
+QA281 修复前复现记录：原脚本曾在 122 个可比较场景中复现 P35 旧成功清掉新状态。2026-12-05 按已批准 A 修复后复跑 `node docs/verification/2026-11-18-event-management/qa281-all-page-return-old-business-response-scan.cjs`，当前脚本退出 0 表示 69 页、128 个可比较场景 `affected=[]`，P35 旧 `chat.open` / `chat.pull` 结果均未覆盖新状态；合成回归不代表真实聊天或完整视觉验收。
 
 QA282 复跑：`node docs/verification/2026-11-18-event-management/qa282-form-return-during-inflight-repro.cjs`。当前脚本是修复后的回归断言，输出三页各 8 组和各 4 次恢复重试。历史问题描述见上方 QA282 决策记录，真机另验。
 
@@ -475,3 +475,7 @@ QA376 证据：`qa376-admin-orders-loading-role-banner-repro.cjs` 的实际页�
 2026-12-05 QA387 P32 数据导出：从 P31 实点进入统一导出，页面显示回收企业月度对账类型、珺悦国际及默认日期，CSV 按钮可见；未生成文件。P31 未改字段，本项不证明自定义范围跨页传递。真实非零 CSV、脱敏与体验版包仍待验。见 `qa387-admin-exports-from-recycle-simulator-20261205.json`；无新增待统一决策项。
 
 2026-12-05 QA388 P33 驿站账号审核：原项目模拟器从管理看板进入，加载后显示暂无待审核申请。实际页面合成身份边界 4/4，迟到审批结果未恢复旧列表；云端写入 0。未实点真实申请审核或授予角色，体验版包仍待验。见 `qa388-admin-stations-readonly-simulator-20261205.json`；无新增待统一决策项。
+
+2026-12-05 QA389 P34–P36 邻里消息与优惠券：原项目模拟器首页两项入口均标“未开通”，实点分别显示说明弹窗并留在首页。聊天列表 6/6、分页三场景、聊天首屏与历史、切小区发送、69 页旧响应 128 场景、优惠券中心 4/4 及跨小区待确认 2/2 合成回归通过。QA281、QA266 已按用户批准 A 实施，已更正 P35/P36 验收表中的旧待决描述。所有合成接口被拦截，本轮真实云业务写入 0；当前小区关闭 chat/coupons，缺少合法会话和可领券样本，实际发送、审核、发券、库存及体验版包仍待验。见 `qa389-chat-coupon-closed-entry-and-regression-20261205.json`；无新增待统一决策项。
+
+2026-12-05 QA390 P37–P39 续验：P37 合成赠券范围 5/5、住户券边界 8/8；P38 从首页“邻里互助”进入需求广场，三类标签和加载中可见，后续窗口读取两次报 `cgWindowNotFound`，未回读最终列表，旧“功能关闭”记录不再代表本轮状态；P38 合成旧入口保护及四类分页场景通过，P39 两类 101 条评论分页和重进找回幂等脚本通过。所有合成接口被拦截，真实云业务写入 0；P37/P39 本轮未取得新实景，P38 不能据工具错误判断产品故障。见 `qa390-coupon-mine-board-readback-and-regression-20261205.json`；无新增待统一决策项。
