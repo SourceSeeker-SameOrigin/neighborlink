@@ -1,0 +1,30 @@
+{
+  "case": "QA356",
+  "date": "2026-12-04",
+  "target": "P05/P06 home entry and empty required-field quote state",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "appid": "wx2908c7661d0ed153",
+    "frontendTree": "3e57790b55dc33af52a8c01a82d527fdf1ee0893",
+    "device": "iPhone 5, 320x568, display 62%, font 23",
+    "scope": "local original project in WeChat developer-tool simulator; platform experience version 0.1.15 was confirmed earlier by the user, not read back in this test"
+  },
+  "observations": [
+    {
+      "page": "P05 pages/service/buy",
+      "steps": "普通编译返回首页，点击周边代买，等待表单加载",
+      "result": "The page path and accessibility tree showed pages/service/buy, the blank shopping-list message 代买清单不能为空或超出长度限制, total ¥-- and disabled 确认下单."
+    },
+    {
+      "page": "P06 pages/service/help",
+      "steps": "再次普通编译返回首页，点击帮把手，等待表单加载",
+      "result": "The page path and accessibility tree showed pages/service/help, the blank description message 服务描述不能为空或超出长度限制, total ¥-- and disabled 确认下单. The form text said 单次服务每次包含 30 分钟、仅由认证服务员提供 and 超时不自动扣费."
+    }
+  ],
+  "limits": [
+    "The developer-tool screenshot still displayed a split/stale P01/P04 frame while accessibility and page path showed P05 or P06. No visual-layout or touch-target acceptance is claimed.",
+    "Synthetic text entry into P05 did not produce independently observable field feedback. This is a computer-use observation, not evidence of a product input defect or a successful valid quote.",
+    "No submit button was activated, no order or payment result was observed, and cloud read/request count was not independently traced."
+  ],
+  "newDecisionRequired": false
+}
