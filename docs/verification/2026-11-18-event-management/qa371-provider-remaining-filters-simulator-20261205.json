@@ -1,0 +1,23 @@
+{
+  "case": "QA371",
+  "date": "2026-12-05",
+  "target": "P21 服务员审核剩余状态筛选只读回读",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "device": "微信开发者工具原项目模拟器，iPhone 6/7/8，375x667，显示比例 62%",
+    "package": "本地源码模拟器；非直接运行体验版 0.1.16",
+    "identity": "模拟器现有管理员会话，未切换账号或角色"
+  },
+  "readback": [
+    { "filter": "全部", "afterConfirm": "筛选栏为全部；加载结束显示暂无记录" },
+    { "filter": "已停用", "afterConfirm": "筛选栏为已停用；加载结束显示暂无记录" },
+    { "filter": "已拒绝", "afterConfirm": "筛选栏为已拒绝；加载结束显示暂无记录" }
+  ],
+  "priorReadback": "QA368 已读待审核空态；QA370 已读已通过空态。合计五个状态均完成模拟器筛选与空态回读。",
+  "limits": [
+    "五个状态在当前账号下均为空，不能验证非空卡片、分页或审核详情。",
+    "未触发审核、证书、保险、停用、照片或任何业务写入。",
+    "本地源码模拟器的结果不等于直接运行体验版包或完成真实申请审核闭环。"
+  ],
+  "newDecisionRequired": false
+}
