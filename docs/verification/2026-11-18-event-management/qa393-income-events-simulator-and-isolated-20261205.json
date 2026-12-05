@@ -1,0 +1,35 @@
+{
+  "case": "QA393",
+  "date": "2026-12-05",
+  "target": "P47 卖家收入与 P48–P50 活动续验",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "device": "微信开发者工具原项目模拟器，iPhone 6/7/8，375x667，显示比例 62%",
+    "package": "本地源码模拟器；非直接运行体验版 0.1.16",
+    "identity": "P47/P48 使用现有已登录住户，珺悦国际；P49/P50 脚本使用合成身份"
+  },
+  "readback": [
+    "P47 从 P45 卖家收入与结算入口实点进入，页面显示“该功能暂未开放”和重试；未出现收入数字、提现或结算操作。",
+    "P48 从首页实点“社区活动 未开通”，出现社区活动暂未开通的说明弹窗；未进入活动列表。",
+    "P49/P50 本轮没有用真实同区活动或管理身份实点业务页面；合成脚本结果不计作体验版页面签收。"
+  ],
+  "isolatedChecks": [
+    "qa243-idle-income-session-repro.cjs：9 项对照通过、0 项边界失败，退出码 0。",
+    "qa268-idle-income-more-session-repro.cjs：本账号两笔结算和换人清理隔离检查，退出码 0。",
+    "lists.cjs、event-detail-refresh.cjs：活动列表/详情旧脚本退出码 0。",
+    "event-management-roster.cjs：补齐旧夹具 ownerRole 后，第二页第 51 条、活动切换、错误重试、隐藏/卸载、切小区及只读 10/10 通过。首次失败由旧夹具缺少现行页面必需角色引起，不是已证实的产品回归。",
+    "event-management-paging.cjs：活动管理列表双击、续页失败重试、切换/隐藏/卸载迟到响应检查退出码 0。",
+    "event-action-identity.cjs：免费/付费/续付报名和举报的合成身份与迟到响应场景退出码 0。",
+    "event-signup-checkin.cjs：合成报名、出码、名单、签到、重复拒绝和组织者范围退出码 0。",
+    "qa271-event-manage-session-repro.cjs：3 项正常角色对照通过、0 项边界失败，退出码 0。",
+    "event-list-pagination-positive.cjs：合成活动列表首批 20 条、续页第 21 条，真实云写入 0，退出码 0。",
+    "event-list-identity-boundaries.cjs：身份/小区边界 6/6，通过且退出码 0。"
+  ],
+  "limits": [
+    "P47/P48 实景入口关闭，不能验证非空收入、提现或真实活动列表。",
+    "P49/P50 隔离脚本使用合成数据库或拦截接口；脚本中的业务写入只发生在隔离数据库，不是开发云写入。",
+    "真实同区活动详情、双账号报名/签到、提现、支付及体验版 0.1.16 包未在本轮验证。"
+  ],
+  "newDecisionRequired": false,
+  "pendingDecisionsUnchanged": ["QA373", "QA376", "QA391"]
+}
