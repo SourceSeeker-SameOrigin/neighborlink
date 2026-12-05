@@ -1,0 +1,24 @@
+{
+  "case": "QA388",
+  "date": "2026-12-05",
+  "target": "P33 驿站账号审核原项目模拟器空态与隔离身份边界",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "device": "微信开发者工具原项目模拟器，iPhone 6/7/8，375x667，显示比例 62%",
+    "package": "本地源码模拟器；非直接运行体验版 0.1.16",
+    "identity": "现有管理员会话"
+  },
+  "readback": [
+    "从管理看板实点驿站账号审核，路径为 admin/stations/stations；页面由正在加载进入暂无待审核申请。"
+  ],
+  "isolatedChecks": [
+    "station-review-identity-boundaries.cjs：4/4 通过，合成审批、旧按钮、旧确认窗口及离页边界。",
+    "qa308-station-review-role-during-action-repro.cjs：正常与请求发出后身份变化两阶段脚本退出码 0；迟到结果未恢复旧列表。"
+  ],
+  "limits": [
+    "当前模拟器会话无待审核申请，未执行真实审核或授予角色。",
+    "隔离用例中的已发出合成请求不代表可撤销真实请求，所有 API 均被本地夹具拦截，云端业务写入 0。",
+    "未直接运行体验版 0.1.16 包。"
+  ],
+  "newDecisionRequired": false
+}
