@@ -1,0 +1,31 @@
+{
+  "case": "QA347",
+  "date": "2026-12-04",
+  "target": "P65 photo cleanup failure and explicit retry",
+  "simulator": {
+    "fixturePrepared": "/tmp/jinlin-qa346-p65-20261204",
+    "interactionCompleted": false,
+    "blocker": "WeChat DevTools was running but Computer Use returned cgWindowNotFound on two attempts; no click or screenshot from the failure branch was counted"
+  },
+  "localCrossLayer": {
+    "script": "qa344-p65-photo-revocation-cross-layer.cjs",
+    "scope": "actual P65 page, media utility and station entry with synthetic local transactions",
+    "fault": "first cloud.deleteFile replacement returns a synthetic failure after the resident withdraws consent",
+    "beforeRetry": {
+      "pageError": "照片清理未完成，请点击重试清理",
+      "localCleanupCount": 1,
+      "serverPendingCount": 1
+    },
+    "afterExplicitRetry": {
+      "pageError": "",
+      "localCleanupCount": 0,
+      "serverPendingCount": 0,
+      "deletedSyntheticPhotoCount": 1,
+      "recordDeliveryCalls": 1
+    },
+    "result": "passed; all six QA344 synthetic cases still passed"
+  },
+  "realCloudCalls": 0,
+  "realPhotoDeletes": 0,
+  "newDecisionRequired": false
+}
