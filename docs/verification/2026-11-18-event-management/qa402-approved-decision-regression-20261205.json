@@ -1,0 +1,31 @@
+{
+  "qa373": {
+    "latestFilter": true,
+    "lateSuccessAndFailureIgnored": true,
+    "identityAndRetry": true,
+    "idleStatuses": 12
+  },
+  "qa376": {
+    "adminLoading": false,
+    "error": false,
+    "propertyReady": true,
+    "adminReady": false
+  },
+  "qa391": {
+    "success": true,
+    "failureOrder": true,
+    "concurrentCounter": true,
+    "inactiveSilent": true,
+    "identityChanged": true,
+    "forbiddenRedirect": true
+  },
+  "qa395": {
+    "sameUserNewCommunity": true,
+    "newUser": true,
+    "revokedProvider": true,
+    "normalFirstRead": true,
+    "lateStatusIgnored": true,
+    "retry": true
+  },
+  "cloudWrites": 0
+}
