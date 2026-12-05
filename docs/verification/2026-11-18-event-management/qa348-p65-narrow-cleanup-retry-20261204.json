@@ -1,0 +1,32 @@
+{
+  "case": "QA348",
+  "date": "2026-12-04",
+  "target": "P65 cleanup failure and explicit retry at narrow width and large font",
+  "environment": {
+    "project": "/tmp/jinlin-qa346-p65-20261204",
+    "appid": "touristappid",
+    "device": "iPhone 5, 320x568, display scale 60%, font 23",
+    "sourceMatch": "P65 JS, WXML, WXSS and JSON matched product miniprogram tree 3e57790b55dc33af52a8c01a82d527fdf1ee0893 byte for byte",
+    "businessAPI": "all station calls intercepted by a synthetic local stub"
+  },
+  "observations": [
+    "Initial cleanup card and retry button were visible and legible.",
+    "After the first retry failed, the error 照片清理未完成，请点击重试清理 and the cleanup card and retry button remained visible.",
+    "The page scrolled to show both 拍照并登记送达 and 标记未送达 buttons without visible horizontal clipping.",
+    "After the second retry, the cleanup error and card were absent; the delivery buttons remained available."
+  ],
+  "localReceipt": {
+    "stubSequence": ["providerBatch", "retryDeliveryPhotoCleanup", "retryDeliveryPhotoCleanup", "providerBatch"],
+    "cleanupAttempts": 2,
+    "finalPendingCount": 0,
+    "recordDeliveryCalls": 0
+  },
+  "result": "passed for the specified synthetic simulator interactions",
+  "limits": [
+    "This did not execute the platform 0.1.15 business package or a real provider session, camera, cloud file or database transaction.",
+    "The simulator still showed WAWorker errors whose cause was not established."
+  ],
+  "realCloudCalls": 0,
+  "realOrders": 0,
+  "newDecisionRequired": false
+}
