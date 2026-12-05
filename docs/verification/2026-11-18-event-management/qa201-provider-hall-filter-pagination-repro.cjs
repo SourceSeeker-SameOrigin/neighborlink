@@ -19,11 +19,12 @@ async function run(visibleIndexes, turns) {
     if (!result.ok) throw Object.assign(Error(result.message), { code: result.code });
     return result.data;
   });
-  ui.app.globalData.user = { _id: 'u', roles: ['resident', 'provider'] };
+  ui.app.globalData.user = { _id: 'u', roles: ['resident'], communityId: 'c' };
+  ui.app.globalData.provider = provider;
   const page = ui.instance('miniprogram/provider/hall/hall.js');
   await page.onShow();
   for (let index = 1; index < turns; index++) await page.load();
-  return { offsets: Array.from(ui.requests, request => request[2].offset),
+  return { offsets: Array.from(ui.requests.filter(request => request[1] === 'hall'), request => request[2].offset),
     taskIds: Array.from(page.data.tasks, task => task._id), hasMore: page.data.hasMore, error: page.data.error };
 }
 

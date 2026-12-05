@@ -316,6 +316,7 @@
 - 页面操作清点：retry、accept。逐项触发，验证文字、数据、导航及失败恢复，不把事件存在当作功能通过。
 - 后端关联：order.subscriptionTemplates、provider.accept、provider.hall。
 - 本轮检查：本人无服务员角色，直达后回首页；成功工作台未测。静态/隔离结果只覆盖对应检查范围。
+- 2026-12-05 QA366：更新旧 QA201 隔离夹具为获批服务员档案资格，并排除 `myStatus` 资格读取后，21 条合成订单的正常、首批全被证书过滤、首尾部分可见三组均按原始偏移 0→20 取得预期任务；QA279 续页失败后重试 20 并恢复第 21 条。P15 实际获批账号、15 秒轮询和接单仍未实景验证；见 `qa366-provider-pages-regression-20261205.json`。
 - 功能证据：未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF。
 - 未完成：服务员资格、非空大厅、接单与并发拒绝；未完成的多尺寸/大字体/键盘及用户视觉签收另列
 - 记录：版本____ / 设备____ / 角色____ / U1–U7____ / F1–F6____ / 实际结果____ / 证据____ / 用户签收____。
@@ -326,6 +327,7 @@
 - 页面操作清点：load、callResident、openChat、openPetTasks、revealEntry、weight、act、photo、goods、checklist、vacantPhoto、vacantNotes、vacantAttention、visitCheck、visitNotes、visitAttention、submitVacantReport。逐项触发，验证文字、数据、导航及失败恢复，不把事件存在当作功能通过。
 - 后端关联：order.detail、provider.deliver、provider.release、provider.start、provider.updateLocation、vacant.recordReport、vacant.revealEntry。
 - 本轮检查：QA25缺编号提示/按钮实景通过；2026-11-10实点返回provider/workbench/workbench：显示尚未提交服务员申请；不是已审服务员工作成功。静态/隔离结果只覆盖对应检查范围。
+- 2026-12-05 QA366：QA248 实际 P16 页面接合成数据的 6 项会话边界通过，失败 0；未触发真实拨号、照片、位置、履约或退款，非空详情和原生操作仍待验；见 `qa366-provider-pages-regression-20261205.json`。
 - 功能证据：未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF。
 - 未完成：有效编号非空详情、已删除/越权记录、相关业务状态操作与刷新；未完成的多尺寸/大字体/键盘及用户视觉签收另列
 - 记录：版本____ / 设备____ / 角色____ / U1–U7____ / F1–F6____ / 实际结果____ / 证据____ / 用户签收____。
@@ -337,6 +339,7 @@
 - 页面操作清点：createPayout、retry。逐项触发，验证文字、数据、导航及失败恢复，不把事件存在当作功能通过。
 - 后端关联：payout.create、payout.list、provider.earnings。
 - 本轮检查：本人无服务员角色，当前直达回首页；QA19收入失败/恢复仅隔离验证。静态/隔离结果只覆盖对应检查范围。
+- 2026-12-05 QA366：QA279 实际 P17 页面用合成账本验证偏移 0、续页失败 20、重试 20，恢复至 21 条；无真实账本、提现或原生收款；见 `qa366-provider-pages-regression-20261205.json`。
 - 功能证据：未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF。
 - 未完成：服务员资格、非零账本、结算/提现；未完成的多尺寸/大字体/键盘及用户视觉签收另列
 - 记录：版本____ / 设备____ / 角色____ / U1–U7____ / F1–F6____ / 实际结果____ / 证据____ / 用户签收____。
@@ -349,6 +352,7 @@
 - 页面操作清点：load、chooseCommunity、chooseScope、chooseDate。逐项触发，验证文字、数据、导航及失败恢复，不把事件存在当作功能通过。
 - 后端关联：admin.dashboard、admin.notificationTemplates、catalog.listCommunities。
 - 本轮检查：既有D07管理看板、13导航及零统计已看；11月10日320宽上半屏管理导航已显示，非零统计未验。静态/隔离结果只覆盖对应检查范围。
+- 2026-12-05 QA367：当前模拟器 P10 辅助功能树显示“管理员后台”入口，但点击未取得进入 P18 的路径回读，截图仍停 P13 残帧，本次不计看板实景。QA261 的 P18 管理员正常读取与读取中撤权两组隔离对照通过；见 `qa367-admin-dashboard-attempt-20261205.json`。
 - QA226 隔离边界：同一物业账号读取会话期间切换全局小区，旧结果仍按原小区请求看板且合成成功响应被页面接受；服务端真实权限结果未知，修复范围待统一决策。
 - 功能证据：未完成完整业务闭环；具体已有成功样本与前置见PAGE_ACCEPTANCE及TEST_HANDOFF。
 - 未完成：非零收入/商品款/退款及多小区汇总；未完成的多尺寸/大字体/键盘及用户视觉签收另列
