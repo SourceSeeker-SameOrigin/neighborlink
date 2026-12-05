@@ -17,7 +17,7 @@ async function call(name,action,data) {
 function setup(handler) {
   const env=runtime(handler), page=env.instance(route+'.js');
   env.app.globalData.user={_id:'admin',roles:['admin'],communityId:'c'};
-  page.userId='admin'; page.ownerCommunityId='c'; page.inactive=false;
+  page.userId='admin'; page.ownerCommunityId='c'; page.ownerRole='admin'; page.inactive=false;
   page.setData({loading:false,ready:true,isAdmin:true,communityId:'c',list:events});
   return {env,page};
 }
