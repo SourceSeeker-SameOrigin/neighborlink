@@ -47,11 +47,14 @@ async function scenario(revokeAt, failDelete = false, storageFailure = false) {
   if (revokeAt === 'after-upload' && failDelete) {
     assert.equal(page.data.localCleanupCount, 1);
     assert.equal(backend.batch().photoCleanupPending.length, 1);
+    assert.match(page.data.error, /照片清理未完成/);
     backend.faults.failDeleteFile = false;
     await page.retryCleanup();
     assert.equal(backend.deleted.length, 1);
     assert.equal(backend.batch().photoCleanupPending.length, 0);
     assert.equal(page.data.localCleanupCount, 0);
+    assert.equal(page.data.error, '');
+    assert.equal(calls.filter(action => action === 'recordDelivery').length, 1);
   } else assert.equal(page.data.localCleanupCount, 0);
   if (storageFailure) assert.match(page.data.error, /本机无法保存照片状态/);
   const result = { revokeAt, failDelete, storageFailure, chooseCalls, uploadCalls, deleted: backend.deleted.length,
