@@ -12,9 +12,14 @@ const fixture = handler => {
 (async () => {
   const results = [];
   {
-    const { page } = fixture(async () => ({ list: [order], hasMore: false, readOnly: false }));
+    const { env, page } = fixture(async () => ({ list: [order], hasMore: false, readOnly: false }));
     await page.onShow();
     results.push({ case: 'normal-admin-read', pass: page.data.rows.length === 1 });
+    page.open({ currentTarget: { dataset: { id: order._id } } });
+    results.push({ case: 'current-card-opens-detail',
+      pass: env.navigation.length === 1 && env.navigation[0][0] === 'navigateTo' &&
+        env.navigation[0][1] === '/admin/order/order?id=synthetic-order',
+      observed: { navigation: env.navigation } });
   }
   {
     const wait = deferred();
