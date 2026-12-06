@@ -8,6 +8,7 @@ function fixture(){
  let read=async()=>({status:'accepted',canShareLocation:false,serviceCode:'trash',detail:{},pricing:{},slot:{}}),write=async()=>({});
  const env=runtime(async(n,a,d,o)=>a==='detail'?read():write(d,o),{media:{}});
  env.app.globalData.user={_id:'synthetic-provider-a',roles:['provider']};
+ env.app.globalData.provider={_id:'synthetic-profile-a',communityId:'synthetic-service-community',status:'approved'};
  const modals=[];env.wx.showModal=o=>modals.push(o);
  const page=env.instance('miniprogram/provider/task/task.js');page.onLoad({id:'synthetic-order-a'});
  return{env,page,modals,read:f=>{read=f;},write:f=>{write=f;},writes:()=>env.requests.filter(x=>x[1]==='release'),act:()=>page.act({currentTarget:{dataset:{action:'release'}}})};

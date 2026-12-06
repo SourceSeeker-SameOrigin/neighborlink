@@ -10,6 +10,7 @@ function fixture() {
   const uploads=[],toasts=[];
   const env=runtime(async(n,a,d,o)=>a==='detail'?read():write(d,o),{media:{uploadPhotos:async(...args)=>{uploads.push(args);return upload();}}});
   env.app.globalData.user={_id:'synthetic-provider-a',roles:['provider']};
+  env.app.globalData.provider={_id:'synthetic-profile-a',communityId:'synthetic-service-community',status:'approved'};
   env.wx.showToast=o=>toasts.push(o.title);
   const page=env.instance('miniprogram/provider/task/task.js');page.onLoad({id:order._id});
   return {env,page,order,uploads,toasts,read:f=>read=f,write:f=>write=f,upload:f=>upload=f,
