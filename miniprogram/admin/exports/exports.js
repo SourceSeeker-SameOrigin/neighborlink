@@ -95,6 +95,8 @@ Page({
     const selectedCommunityId = this._entryCommunity || this.data.communities[this.data.communityIndex]?._id;
     const selectedProviderId = this.data.providers[this.data.providerIndex]?._id;
     const selectedMerchantId = this.data.merchants[this.data.merchantIndex]?._id;
+    const priorStation = this.data.community?.stations?.[this.data.stationIndex];
+    if (priorStation?.code) this._stationChoice = { ownerId: selectionOwner, communityId: this.data.community._id, code: priorStation.code };
     this._ownerId = null;
     this._ownerCommunityId = null;
     this.setData({ loading: true, ready: false, communities: [], community: null, providers: [], merchants: [], error: '', errorKind: '' });
@@ -106,6 +108,7 @@ Page({
       if (!sameIdentity()) throw new Error('登录身份已变化，请重新加载');
       if (!user.roles?.includes('admin') || !getApp().globalData.user?.roles?.includes('admin'))
         throw new Error('只有运营管理员可以使用数据导出');
+      if (this._stationChoice?.ownerId !== user._id) this._stationChoice = null;
       this.syncDateOwner(user._id);
       const active = () => visible() && sameIdentity() && getApp().globalData.user?.roles?.includes('admin');
       const selectedCommunity = selectionOwner === user._id || this._entryCommunity ? selectedCommunityId || user.communityId : user.communityId;
@@ -151,14 +154,17 @@ Page({
       this._ownerId === ownerId && getApp().globalData.user?._id === ownerId &&
       getApp().globalData.user?.communityId === this._ownerCommunityId;
     const community = this.data.communities[this.data.communityIndex];
-    const selectedStation = this.data.community?._id === community?._id
-      ? this.data.community?.stations?.[this.data.stationIndex]?.code : null;
+    const selectedStation = this._stationChoice?.ownerId === ownerId && this._stationChoice?.communityId === community?._id
+      ? this._stationChoice.code : this.data.community?._id === community?._id
+        ? this.data.community?.stations?.[this.data.stationIndex]?.code : null;
     this.setData({ ready: false, communityLoading: true, error: '', errorKind: '' });
     try {
       const detail = community ? await api.call('catalog', 'getCommunity', { communityId: community._id },
         { loading: false, silent: true, redirectOnForbidden: false, isActive: current }) : null;
       if (!current()) return;
-      this.setData({ community: detail, stationIndex: Math.max(0, (detail?.stations || []).findIndex(item => item.code === selectedStation)), ready: true });
+      const stationIndex = selectedStation
+        ? (detail?.stations || []).findIndex(item => item.code === selectedStation) : 0;
+      this.setData({ community: detail, stationIndex, ready: true });
     } catch (error) {
       if (current()) this.setData({ error: error.message || '小区资料加载失败，请重试', errorKind: 'load' });
     } finally { if (current()) this.setData({ communityLoading: false }); }
@@ -173,7 +179,14 @@ Page({
     if ((field === 'providerIndex' && !this.data.providers.length) || (field === 'merchantIndex' && !this.data.merchants.length)) return;
     if (field === 'from' || field === 'to') this._dateManual = true;
     const changed = this.changeCondition(field, ['from', 'to'].includes(field) ? event.detail.value : Number(event.detail.value));
-    if (changed && field === 'communityIndex') return this.loadCommunity();
+    if (changed && field === 'communityIndex') {
+      this._stationChoice = null;
+      return this.loadCommunity();
+    }
+    if (changed && field === 'stationIndex') {
+      const code = this.data.community?.stations?.[this.data.stationIndex]?.code;
+      this._stationChoice = code ? { ownerId: this._ownerId, communityId: this.data.community._id, code } : null;
+    }
   },
   changeCondition(field, value) {
     if (this.data[field] === value) return false;
@@ -227,7 +240,7 @@ Page({
           const detail = this.data.community;
           if (!detail || detail._id !== community._id) throw new Error('小区资料尚未加载完成，请稍后重试');
           const station = detail.stations && detail.stations[this.data.stationIndex];
-          if (!station) throw new Error('所选小区没有配置驿站');
+          if (!station) throw new Error(detail.stations?.length ? '原选驿站已失效，请重新选择' : '所选小区没有配置驿站');
           action = ['station', 'exportStatement']; params = { communityId: community._id, stationCode: station.code,
             from: this.data.from, to: this.data.to };
         }

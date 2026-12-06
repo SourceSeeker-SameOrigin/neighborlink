@@ -24,7 +24,7 @@
     <button size="mini" data-scope="community" disabled="{{!authorized}}" bindtap="chooseScope">本小区</button>
     <button size="mini" data-scope="federation" disabled="{{!authorized}}" bindtap="chooseScope">联合社区</button>
   </view>
-  <view wx:if="{{authorized}}" class="card"><view class="section-title">统计期间（北京时间）</view><picker mode="date" value="{{from}}" data-field="from" bindchange="chooseDate"><view class="picker">开始：{{from}}</view></picker><picker mode="date" value="{{to}}" data-field="to" bindchange="chooseDate"><view class="picker">结束：{{to}}</view></picker></view>
+  <view wx:if="{{authorized}}" class="card"><view class="section-title">统计期间（北京时间）</view><admin-date-choice value="{{from}}" label="开始" data-field="from" bindchange="chooseDate"></admin-date-choice><admin-date-choice value="{{to}}" label="结束" data-field="to" bindchange="chooseDate"></admin-date-choice></view>
   <block wx:if="{{metrics}}">
     <view class="card">
       <view wx:if="{{metrics.scope === 'federation'}}" class="muted">联合社区汇总（{{metrics.communityIds.length}} 个小区）</view>

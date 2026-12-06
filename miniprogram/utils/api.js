@@ -1,4 +1,14 @@
 let pending = 0;
+let deferredToasts = [];
+
+function flushToasts() {
+  if (pending !== 0) return;
+  const queued = deferredToasts;
+  deferredToasts = [];
+  for (const { title, isActive } of queued) {
+    if (typeof isActive !== 'function' || isActive()) wx.showToast({ title, icon: 'none' });
+  }
+}
 
 async function call(name, action, data = {}, options = {}) {
   const userAtRequest = typeof getApp === 'function' ? getApp()?.globalData?.user : null;
@@ -9,7 +19,7 @@ async function call(name, action, data = {}, options = {}) {
   const releaseLoading = () => {
     if (loading && !released) {
       released = true;
-      if (--pending === 0) wx.hideLoading();
+      if (--pending === 0) { wx.hideLoading(); flushToasts(); }
     }
   };
   if (loading && pending++ === 0) wx.showLoading({ title: '请稍候', mask: true });
@@ -41,7 +51,10 @@ async function call(name, action, data = {}, options = {}) {
     }
     releaseLoading();
     const active = typeof options.isActive !== 'function' || options.isActive();
-    if (active && !options.silent) wx.showToast({ title: error.message || '网络连接失败，请重试', icon: 'none' });
+    if (active && !options.silent) {
+      deferredToasts.push({ title: error.message || '网络连接失败，请重试', isActive: options.isActive });
+      flushToasts();
+    }
     if (active && options.redirectOnForbidden !== false && error.code === 'E_FORBIDDEN') wx.switchTab({ url: '/pages/index/index' });
     throw error;
   } finally {

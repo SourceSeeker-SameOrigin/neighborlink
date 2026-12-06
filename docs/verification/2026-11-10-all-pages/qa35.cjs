@@ -45,6 +45,14 @@ async function test(name, run) { try { await run(); results.push({ name, status:
     const { p } = setup(); await p.preview(); p.input(event('from', '2026-11-01')); p.select(event('communityIndex', 0));
     assert.equal(p.data.preview.length, 1);
   });
+  await test('QA415旧条件错误只在实际选择变化后清除', async () => {
+    const { p } = setup();
+    p.setData({ error: '请先选择小区及收款对象' });
+    p.select(event('payeeIndex', 0));
+    assert.equal(p.data.error, '请先选择小区及收款对象');
+    p.select(event('payeeIndex', 1));
+    assert.equal(p.data.error, '');
+  });
   await test('预览中日期改变，迟到成功不恢复旧金额，忙碌可释放', async () => {
     let resolve; const { p } = setup({ wait: new Promise(r => resolve = r) }); const pending = p.preview();
     p.input(event('from', '2026-11-03')); resolve(); await pending;

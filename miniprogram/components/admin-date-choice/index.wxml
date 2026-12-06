@@ -1,0 +1,13 @@
+<view class="date-choice" bindtap="openDate"><text wx:if="{{label}}">{{label}}：</text><text class="date-selected">{{value || placeholder}}</text><text class="date-arrow">›</text></view>
+<view wx:if="{{open}}" class="date-overlay">
+  <view class="date-dialog">
+    <view class="date-title">选择日期</view>
+    <view class="date-fields">
+      <view class="date-field"><text>年份</text><input class="date-year" type="number" maxlength="4" value="{{year}}" bindinput="inputYear" /></view>
+      <view class="date-field"><text>月份</text><picker mode="selector" range="{{months}}" value="{{monthIndex}}" bindchange="selectMonth"><view class="date-value">{{months[monthIndex]}} 月 ›</view></picker></view>
+      <view class="date-field"><text>日期</text><picker mode="selector" range="{{days}}" value="{{dayIndex}}" bindchange="selectDay"><view class="date-value">{{days[dayIndex]}} 日 ›</view></picker></view>
+    </view>
+    <view wx:if="{{error}}" class="date-error">{{error}}</view>
+    <view class="date-actions"><button class="date-action" bindtap="cancelDate">取消</button><button class="date-action" type="primary" bindtap="confirmDate">确定</button></view>
+  </view>
+</view>

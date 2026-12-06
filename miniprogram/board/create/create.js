@@ -194,6 +194,12 @@ Page({
     if (this.data.lookupError || (this.pendingRequest && !this.lookupChecked)) {
       this.setData({ error: '请先核对上次发布结果' }); return;
     }
+    for (const [field, label, max] of [['title', '标题', 100], ['content', '内容', 2000]]) {
+      const value = this.data[field];
+      if (typeof value !== 'string' || !value.trim() || [...value].length > max) {
+        this.setData({ error: `请填写不超过${max}字的${label}` }); return;
+      }
+    }
     const ownerId = this.user._id, communityId = this.user.communityId, sequence = this.readSequence;
     const current = () => this.currentCreate() && this.readSequence === sequence &&
       this.user._id === ownerId && this.user.communityId === communityId;
