@@ -4,7 +4,7 @@ const results = [], tick = async () => { for (let i = 0; i < 8; i++) await Promi
 const row = id => ({ _id: id, status: 'approved', pricing: { payAmount: 100, goodsCap: 0 }, certs: [], images: [], price: 123, createdAt: '2026-11-01T00:00:00Z' });
 const pick = id => ({ currentTarget: { dataset: { id } } });
 function deferred() { let resolve, reject; const promise = new Promise((a,b) => {resolve=a;reject=b;}); return {promise,resolve,reject}; }
-function setup(name, handler) { const r = runtime(handler); r.app.globalData.user = { roles: ['admin'] }; return { r, p: r.instance(`miniprogram/admin/${name}/${name}.js`) }; }
+function setup(name, handler) { const r = runtime(handler); r.app.globalData.user = { _id: 'fixture', communityId: 'c', roles: ['admin'] }; return { r, p: r.instance(`miniprogram/admin/${name}/${name}.js`) }; }
 async function test(name, run) { try { await run(); results.push({name,status:'PASS'}); } catch(e) { results.push({name,status:'FAIL',error:e.stack}); } }
 (async () => {
  for (const name of ['orders','providers','reports','stations']) await test(name+':下一页失败保留记录与草稿、重试同一offset，重复读取被挡', async () => {
