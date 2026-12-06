@@ -50,9 +50,12 @@ async function test(name, fn) {
     assert.equal(p.data.ready, false); assert.equal(r.requests.length, 0);
   });
   await test('QA36重试仅读取并保留日期、类型、卖家草稿', async () => {
-    const c = { listFail: true }, { p, exportCalls } = setup(c);
-    p.setData({ from: '2026-10-01', to: '2026-10-20', typeIndex: 0, payeeIndex: 3, sellerOpenid: 'fixture_seller' });
-    await p.load(); c.listFail = false; await p.load();
+    const c = {}, { p, exportCalls } = setup(c);
+    p.onLoad(); await p.load();
+    p.select(event('from', '2026-10-01')); p.select(event('to', '2026-10-20'));
+    p.select(event('typeIndex', 0)); p.select(event('payeeIndex', 3));
+    p.input(event('sellerOpenid', 'fixture_seller'));
+    c.listFail = true; await p.load(); c.listFail = false; await p.load();
     assert.equal(p.data.ready, true); assert.equal(p.data.from, '2026-10-01');
     assert.equal(p.data.to, '2026-10-20'); assert.equal(p.data.typeIndex, 0);
     assert.equal(p.data.payeeIndex, 3); assert.equal(p.data.sellerOpenid, 'fixture_seller'); assert.equal(exportCalls().length, 0);
