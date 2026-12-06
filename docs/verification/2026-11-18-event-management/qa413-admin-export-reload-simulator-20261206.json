@@ -1,0 +1,37 @@
+{
+  "case": "QA413",
+  "date": "2026-12-06",
+  "target": "P32 管理数据导出默认表单、四类接口与失败重试草稿",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "device": "微信开发者工具原项目模拟器，iPhone 6/7/8，375x667，显示比例 62%",
+    "package": "本地源码模拟器；未直接运行公众平台体验包",
+    "identity": "模拟器现有管理员会话；隔离脚本使用合成管理员"
+  },
+  "simulatorReadback": [
+    "从我的页面经管理看板实点进入 admin/exports/exports，路径、辅助功能树和截图一致。",
+    "默认人工结算账目表单可见小区、收款对象、服务员、开始及结束日期；当前没有已审核服务员，显示暂无已审核服务员；生成并打开 CSV 按钮可见。",
+    "点击导出类型选择器后未取得原生滚轮或切换后页面回读；四类表单视觉和真实选择器交互本轮不能签收。"
+  ],
+  "isolatedChecks": {
+    "qa36_37": "旧脚本直接 setData 日期导致首次运行 13/15；改为 onLoad、实际 select/input 与重载流程后 14/15，唯一失败为有效驿站选择重载后丢失。",
+    "fourTypeContracts": "qa36-37 中四类合法导出接口和范围对照通过；合成文件和拦截原生 API，未生成真实 CSV。",
+    "emptyPickers": "合成空服务员/商家列表下，对应 select 事件未改变索引；物业和个人卖家收款对象仍可切换；导出请求 0。这只覆盖页面方法，未验证原生选择器禁用态。",
+    "identityBoundaries": "admin-export-identity-boundaries 4/4，qa260-admin-export-role-control 4/4，qa302-export-role-change-repro 四种时序符合预期。",
+    "jest": "55 suites / 653 tests passed"
+  },
+  "confirmedIssue": {
+    "id": "QA413",
+    "scenario": "合成小区有 s1、s2 两驿站；P32 正常加载后选择 s2；小区资料读取失败，再点只读重新加载并恢复成功。",
+    "observed": "所选日期 2026-10-01 至 2026-10-20 保留，驿站从 s2 回到 s1。",
+    "suspectedMechanism": "load 在调用 loadCommunity 前清空 community，后者从已清空的 community 读取 selectedStation；这只是源码推断。",
+    "businessImpact": "若用户未重新检查驿站就点击导出，可能请求错误驿站的账目；本轮未点击真实导出，实际发生次数未知。"
+  },
+  "limits": [
+    "未生成、下载、打开真实 CSV；未核对非零数据、字段、脱敏或真实驿站配置。",
+    "模拟器原生类型选择器未能操作，不据此断定产品选择器故障。",
+    "P32 运行的是本地源码，不能代表已上传的 0.1.16 体验包。"
+  ],
+  "newDecisionRequired": true,
+  "pendingDecision": "QA413，完整 5W2H 与推荐 A 见 pending-decisions-after-qa269-20261129.md"
+}
