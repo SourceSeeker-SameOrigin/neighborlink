@@ -1,0 +1,27 @@
+{
+  "case": "QA364",
+  "date": "2026-12-05",
+  "target": "P13 provider application entry, read-only form and approved boundary regressions",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "appid": "wx2908c7661d0ed153",
+    "frontendTree": "3e57790b55dc33af52a8c01a82d527fdf1ee0893",
+    "device": "iPhone 5, 320x568, display 62%, font 23",
+    "scope": "Local original project in WeChat developer-tool simulator with an existing signed-in resident session; no live experience-package version readback"
+  },
+  "observations": [
+    "From the 我的 page, activating 服务员工作台 eventually changed the reported page path to provider/apply/apply. The intervening simulator screenshot and accessibility path were temporarily out of sync, so this is a route readback, not a touch-target acceptance.",
+    "The P13 accessibility tree displayed an unsubmitted application form with real-name and identity-last-four fields, a masked contact phone and unverified-number explanation, identity-photo and avatar-photo buttons, service-community and level selectors, service-standard checkbox, terms link and submit button.",
+    "The current-session form showed no existing provider status; no application or review result was created in this run.",
+    "The actual P13 page passed the synthetic QA224 first-session failure control: loading=false, ready=false, load error shown, zero cloud calls.",
+    "The QA282 return-during-catalog-read regression passed eight P13 orderings and four retry recoveries; the identity-boundary regression passed 7/7; QA301 passed one normal and four hide-return submit-response controls, all with intercepted synthetic calls."
+  ],
+  "privacy": "The resident phone digits, service address, name and account identifiers were omitted from this evidence file.",
+  "limits": [
+    "The screenshot stayed on an older page frame while the page path and accessibility tree showed P13. P13 layout, clipping and touch-target visibility are not accepted from this run.",
+    "The synthetic QA301 status read always returned no existing provider, including after a mocked successful submit. Its pass establishes recovery and readback attempts, not a real pending application or acceptance of the cloud write.",
+    "No identity photo or avatar was selected or uploaded, no service standard was agreed, and no application was submitted. Real applicant, review and rejected-resubmission flows remain open.",
+    "Only the 320-width simulator and current resident session were observed. Other widths, large font, native media/keyboard behavior and user visual signoff remain open."
+  ],
+  "newDecisionRequired": false
+}

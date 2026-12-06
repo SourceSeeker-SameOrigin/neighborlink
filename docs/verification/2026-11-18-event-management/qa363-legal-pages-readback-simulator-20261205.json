@@ -1,0 +1,25 @@
+{
+  "case": "QA363",
+  "date": "2026-12-05",
+  "target": "P10 legal entries and P11/P12 static-content navigation readback",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "appid": "wx2908c7661d0ed153",
+    "frontendTree": "3e57790b55dc33af52a8c01a82d527fdf1ee0893",
+    "device": "iPhone 5, 320x568, display 62%, font 23",
+    "scope": "Local original project in WeChat developer-tool simulator with an existing signed-in session; no live platform experience-package version readback"
+  },
+  "observations": [
+    "At the bottom of P10, the screenshot and accessibility tree agreed on the 隐私政策 and 服务协议 entries and the bottom tab bar.",
+    "Activating 隐私政策 changed the reported page path to pages/legal/privacy. Its accessibility tree returned four content sections: collected information and location use, visibility, retention, and user choices. These covered the points in SPEC section 12.3.",
+    "Activating 服务协议 changed the reported page path to pages/legal/terms. Its accessibility tree returned sections on service scope, charges and refunds, prohibited goods, aftersale, elder service, locksmith identity check and pet door-lock information.",
+    "The terms text stated that help-service overtime is not charged automatically and further service requires a separately confirmed new order, matching the approved D13/QA10 wording. The prohibited-goods list matched the core SPEC list."
+  ],
+  "limits": [
+    "After each legal route changed, screenshots still displayed an older P10 frame. Neither legal-page layout, clipping, tap-target size nor full-page visual reading is accepted from this run.",
+    "Attempts to return from P11 through the visible simulator controls did not yield a reliable path readback. P11/P12 complete return chains are not accepted from this run.",
+    "Only the 320-width simulator and current signed-in session were observed. Larger widths, large font and user content signoff remain open.",
+    "No agreement was accepted, no form was submitted and no business mutation was triggered. Cloud request count was not independently inspected."
+  ],
+  "newDecisionRequired": false
+}

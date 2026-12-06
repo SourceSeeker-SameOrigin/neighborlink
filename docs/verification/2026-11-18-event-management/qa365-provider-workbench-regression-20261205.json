@@ -1,0 +1,21 @@
+{
+  "case": "QA365",
+  "date": "2026-12-05",
+  "target": "P14 approved-provider identity, service-community feature and paging regressions",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "frontendTree": "3e57790b55dc33af52a8c01a82d527fdf1ee0893",
+    "scope": "Actual page modules and cloud-function handlers with intercepted synthetic identity, community and task records; no live experience-package version or real approved-provider session readback"
+  },
+  "observations": [
+    "qa275-provider-approval-workbench-repro.cjs passed: synthetic admin approval produced an approved provider record while user.login roles remained resident; P14 workbench, P15 hall, P16 task and P17 earnings each reached ready=true with no error and the expected business reads.",
+    "qa277-provider-workbench-service-community-repro.cjs passed both opposing feature configurations. P14 and P15 station-delivery entry state followed the approved provider's service community and matched the intercepted server response; mismatches=0.",
+    "qa279-provider-paging-retry-repro.cjs passed its P14 control: first page offset 0, failed continuation offset 20, retry offset 20, then 21 visible synthetic tasks. The same script also passed P15 and P17 continuation controls."
+  ],
+  "limits": [
+    "The current simulator resident session has no approved provider record. P14 was not rendered in a real approved-provider session in this run.",
+    "All records and calls in these scripts were synthetic or intercepted. There was no real cloud request, duty change, task acceptance, payout, or subscription authorization.",
+    "The scripts do not establish visual layout, native reminder prompts, real cloud indices, insurance status, or complete service fulfillment."
+  ],
+  "newDecisionRequired": false
+}

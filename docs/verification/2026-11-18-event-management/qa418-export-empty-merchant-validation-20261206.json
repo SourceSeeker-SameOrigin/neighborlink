@@ -1,0 +1,22 @@
+{
+  "id": "QA418",
+  "date": "2026-12-06",
+  "target": "P32 admin/exports/exports，人工结算账目空商家选择器和导出前置校验",
+  "environment": "微信开发者工具原项目 iPhone 6/7/8 本地源码模拟器，非公众平台体验版包",
+  "entry": "管理看板数据导出入口",
+  "stepsAndReadback": [
+    "原生收款对象滚轮从服务员向下两项选商家，确认后表单显示收款对象：商家、商家：暂无已审核商家。",
+    "实点暂无已审核商家后没有取消/确定原生弹层，页面路径仍为 admin/exports/exports。",
+    "点击生成并打开 CSV 后，页面显示：暂无已审核商家，暂不能导出该类账目。",
+    "返回管理看板成功。"
+  ],
+  "sourceCrossCheck": "exports.wxml 的商家 picker 在 busy 或 merchants.length 为 0 时 disabled；exports.js 的 requestSettlement 对空商家抛出校验错误，exportData 在调用 download 前执行该检查。",
+  "isolatedRegression": "历史 qa40-42.cjs 首跑 2/27，夹具管理员缺少 _id 和 communityId，导致当前页面的身份门槛拒绝请求；补齐合成身份后 27/27 通过，其中空服务员/商家选择拒绝事件且不自动导出用例通过。未改产品代码。",
+  "result": "当前空商家目录的原生选择器禁用和前端导出前置校验回读通过。",
+  "limits": [
+    "未生成、下载或打开 CSV；本轮没有验证非空商家导出、真实文件内容或脱敏。",
+    "未独立抓取网络日志；无导出接口调用的结论依据当前源码调用顺序。",
+    "本地模拟器结果不能证明已上传的 0.1.16 体验包行为。"
+  ],
+  "newDecisionRequired": false
+}

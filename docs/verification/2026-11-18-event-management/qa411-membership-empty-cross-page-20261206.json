@@ -1,0 +1,27 @@
+{
+  "case": "QA411",
+  "date": "2026-12-06",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "device": "微信开发者工具原项目模拟器，iPhone 6/7/8，显示比例 62%",
+    "package": "本地源码模拟器；不是微信公众平台已上传的体验版包",
+    "identity": "现有已登录住户兼管理员，绑定当前小区服务地址"
+  },
+  "simulatorReadback": [
+    "QA410 当前小区 P22 月卡计划区域没有已配置计划行；本轮从首页“常用服务，看看月卡”进入 P09。",
+    "P09 页面路径为 pages/membership/index，辅助功能树和同步截图均显示“当前地址暂无可购买月卡”“你还没有月卡”及自行退款说明；没有购买控件。",
+    "点击返回后页面路径回到 pages/index/index。没有选择计划、创建订单或支付。"
+  ],
+  "isolatedChecks": [
+    "qa222-membership-session-error-repro.cjs：合成首次会话失败后 loading=false、ready=false、plans=0，真实云调用 0。",
+    "qa298-membership-address-switch-control.cjs：合成地址切换下旧成功及旧失败均不覆盖新计划，2 项通过；真实云写入 0。",
+    "qa297-membership-entry-picker-state-repro.cjs：非空合成计划的原生选择器状态和恢复绑定 5/5 通过；本次模拟器空计划页没有此选择器。"
+  ],
+  "limits": [
+    "P22 与 P09 的当前小区空计划显示相符；没有直接审计两页云端读取返回体，不能据此推断后台所有小区的计划状态。",
+    "非空计划、真实购卡、支付、激活、找回及已上传体验包仍待验。",
+    "模拟器只读云请求次数及费用未独立审计；隔离脚本真实云业务写入 0。"
+  ],
+  "newDecisionRequired": false,
+  "existingPendingDecisions": ["QA403", "QA404"]
+}

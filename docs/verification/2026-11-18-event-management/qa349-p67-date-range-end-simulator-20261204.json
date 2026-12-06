@@ -1,0 +1,27 @@
+{
+  "case": "QA349",
+  "date": "2026-12-04",
+  "target": "P67 date-list final-day selection and reopen behavior",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "appid": "wx2908c7661d0ed153",
+    "device": "iPhone 5, 320x568, simulator display scale 62%, font 23",
+    "page": "elder/escort",
+    "projectMiniprogramTree": "3e57790b55dc33af52a8c01a82d527fdf1ee0893",
+    "experienceVersion": "user confirmed 0.1.15 on platform; this interaction was in the local original project simulator"
+  },
+  "observations": [
+    "Before selection the page showed 2026-12-06; the opened list contained 31 dates from 2026-12-05 through 2027-01-04.",
+    "Clicking the last AX text alone scrolled the list but did not select it; a confirmation at that point left the page at 2026-12-06 and was not counted as final-day selection.",
+    "Wheel scrolling placed 2027-01-04 in the selected center row; confirming changed the page date to 2027-01-04.",
+    "Reopening the list selected 2027-01-04 by default; cancelling kept the page date at 2027-01-04.",
+    "The confirm-order button remained disabled while the feature was closed."
+  ],
+  "result": "passed for local simulator final-day selection and reopen",
+  "limits": [
+    "No order was submitted; this is not a real booking or quote acceptance test.",
+    "The platform 0.1.15 package was not independently executed in this run."
+  ],
+  "orderSubmissions": 0,
+  "newDecisionRequired": false
+}
