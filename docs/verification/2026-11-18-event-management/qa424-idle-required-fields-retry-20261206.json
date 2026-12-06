@@ -11,6 +11,7 @@
   "serverCheck": "独立合成云函数入口以空标题/描述调用 create 返回 E_INVALID_PARAM；随后 lookupRequest 返回 itemId=null。真实服务端代码在内容审核和事务写入前要求非空文本；本轮没有真实云调用。",
   "regression": "qa189-publish-reentry-repro.cjs 的 P40 三模式、P43 两模式及合成云端请求重放通过；同请求只创建一次、改变已创建请求内容返回 E_CONFLICT 的保护应保留。",
   "impact": "用户在填好价格后遗漏名称或描述，会多发一次注定被拒的请求，并在补齐内容后被原请求指纹挡住，需要理解并点击“放弃原编号，开始新发布”；真实发生频率未知。",
+  "relatedScope": "QA425 合成复核发现 P40 求助标题/内容同样存在明确拒绝后更正需另起编号；QA424 推荐方案扩展到 P40/P43，P40 的悬赏/出行其他条件仍需按各自规则回归。",
   "limits": ["没有在模拟器用有效价格触发真实云端无效提交，未改产品代码或发布新体验包", "合成数据库结果不等于真实云或当前体验包行为"],
   "newDecisionRequired": true,
   "pendingDecision": "QA424：前端必填内容提前校验与明确拒绝后的重试体验；完整 5W2H、推荐 A 和备选方案见 pending-decisions-after-qa269-20261129.md"
