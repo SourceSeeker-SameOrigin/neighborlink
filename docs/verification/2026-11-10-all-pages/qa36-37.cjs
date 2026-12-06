@@ -17,7 +17,7 @@ function setup(control = {}) {
     if (action === 'getCommunity') {
       if (control.communityWait) await control.communityWait;
       if (control.communityFail) throw Error('合成小区失败');
-      return { _id: data.communityId, stations: [{ code: 's1' }, { code: 's2' }] };
+      return { _id: data.communityId, stations: control.stations || [{ code: 's1' }, { code: 's2' }] };
     }
     if (['exportCsv', 'exportSubsidyOrders', 'exportRecyclerStatement', 'exportStatement'].includes(action)) {
       if (control.exportWait) await control.exportWait;
@@ -87,6 +87,18 @@ async function test(name, fn) {
     const c = {}, { p } = setup(c); await p.load(); p.select(event('stationIndex', 1));
     c.communityFail = true; await p.load(); c.communityFail = false; await p.load();
     assert.equal(p.data.community.stations[p.data.stationIndex].code, 's2');
+  });
+  await test('QA413旧驿站已移除时明确要求重选且不导出', async () => {
+    const c = {}, { p, exportCalls } = setup(c); await p.load();
+    p.select(event('typeIndex', 3)); p.select(event('stationIndex', 1));
+    c.stations = [{ code: 's1' }, { code: 's3' }];
+    await p.load();
+    assert.equal(p.data.stationIndex, -1);
+    await p.exportData();
+    assert.match(p.data.error, /重新选择/);
+    assert.equal(exportCalls().length, 0);
+    p.select(event('stationIndex', 1));
+    assert.equal(p.data.community.stations[p.data.stationIndex].code, 's3');
   });
   await test('QA36重复重载只发一轮读取', async () => {
     const gate = deferred(), { p, r } = setup({ listWait: gate.promise });

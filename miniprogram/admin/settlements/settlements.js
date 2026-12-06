@@ -171,7 +171,7 @@ Page({
     if (field === 'from' || field === 'to') this._dateManual = true;
     this._previewVersion = (this._previewVersion || 0) + 1;
     if (this.operation?.type === 'preview') this.operation = null;
-    this.setData({ [field]: value, preview: [], previewRange: null, busy: false });
+    this.setData({ [field]: value, preview: [], previewRange: null, busy: false, error: '' });
   },
   input(event) {
     const field = event.currentTarget.dataset.field;

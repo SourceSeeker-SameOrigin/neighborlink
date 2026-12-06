@@ -134,6 +134,12 @@ Page({
     if (this.data.lookupError || (this.pendingRequest && !this.lookupChecked)) {
       this.setData({ error: '请先核对上次发布结果' }); return;
     }
+    for (const [field, label, max] of [['title', '标题', 80], ['desc', '商品描述', 2000]]) {
+      const value = this.data[field];
+      if (typeof value !== 'string' || !value.trim() || [...value].length > max) {
+        this.setData({ error: `请填写不超过${max}字的${label}` }); return;
+      }
+    }
     const ownerId = this.user._id, communityId = this.user.communityId, sequence = this.readSequence;
     const price = toFen(this.data.priceYuan);
     if (!price || price < 1) { this.setData({ error: '请填写有效的价格' }); return; }

@@ -14,11 +14,11 @@
       <view class="section-title">对账日期</view>
       <view class="field">
         <view class="label">开始日期</view>
-        <picker disabled="{{loading || busy}}" mode="date" data-field="from" value="{{from}}" bindchange="input"><view class="picker statement-picker"><text class="statement-value">{{from}}</text><text class="statement-arrow">›</text></view></picker>
+        <admin-date-choice disabled="{{loading || busy}}" value="{{from}}" data-field="from" bindchange="input"></admin-date-choice>
       </view>
       <view class="field">
         <view class="label">结束日期</view>
-        <picker disabled="{{loading || busy}}" mode="date" data-field="to" value="{{to}}" bindchange="input"><view class="picker statement-picker"><text class="statement-value">{{to}}</text><text class="statement-arrow">›</text></view></picker>
+        <admin-date-choice disabled="{{loading || busy}}" value="{{to}}" data-field="to" bindchange="input"></admin-date-choice>
       </view>
     </view>
     <view class="card statement-note"><view class="label">对账说明</view><view class="muted">报表按已完成的回收订单，逐回收企业和品类统计重量及应付金额。</view></view>
