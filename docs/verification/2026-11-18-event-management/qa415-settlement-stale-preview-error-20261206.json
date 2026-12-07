@@ -1,0 +1,35 @@
+{
+  "case": "QA415",
+  "date": "2026-12-06",
+  "target": "P24 结算预览条件变更后的错误提示与统一导出入口",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "device": "微信开发者工具原项目模拟器，iPhone 6/7/8，375x667，显示比例 62%",
+    "package": "本地源码模拟器；未直接运行公众平台体验包",
+    "identity": "模拟器现有管理员会话；隔离检查为合成管理员"
+  },
+  "simulatorReadback": [
+    "从管理看板进入 admin/settlements/settlements，显示人工结算、示例花园（测试）、服务员收款对象、2026-12-01 至 2026-12-06 和暂无结算记录。",
+    "未选服务员时点击预览待结算，页面显示请先选择小区及收款对象；未生成结算单。",
+    "用原生滚轮改选物业并确认，表单显示收款对象：物业，旧错误仍可见；再次点击预览后错误消失，待结算行仍为空。",
+    "从 P24 实点前往统一数据导出，进入 admin/exports/exports 且类型为人工结算账目；该入口只传 type，导出页显示其自身默认筛选和日期。实点返回 P24。"
+  ],
+  "isolatedChecks": {
+    "focusedReproduction": "实际 P24 页面接合成空服务员和有效小区：缺对象预览写入错误；select payeeIndex=1 后错误原样保留；再次预览清错且只发出 1 次合成 settlementPreview，真实云调用 0。",
+    "existingRegressions": "QA34 历史分页 9/9；QA35 预览范围 9/9；admin-settlement-boundaries 18/18；QA258 管理员与物业读取/撤权 4/4。",
+    "jest": "55 suites / 653 tests passed"
+  },
+  "confirmedIssue": {
+    "id": "QA415",
+    "observed": "条件已经从缺失服务员改为有效物业，页面仍提示请先选择小区及收款对象，直至再次预览。",
+    "impact": "误导管理员以为新筛选仍无效；实际发生次数未知。",
+    "suspectedMechanism": "changePreviewField 清除 preview 和 previewRange，但不清除旧 error；这是源码推断。"
+  },
+  "limits": [
+    "物业预览当前返回空行；未验证真实非零账目、金额和历史分页。",
+    "未生成、确认或标记已付结算单，未下载 CSV。",
+    "本轮模拟器运行本地源码，不能代表已上传体验包。"
+  ],
+  "newDecisionRequired": true,
+  "pendingDecision": "QA415，完整 5W2H 与推荐 A 见 pending-decisions-after-qa269-20261129.md"
+}

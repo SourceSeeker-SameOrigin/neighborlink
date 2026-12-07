@@ -1,0 +1,18 @@
+{
+  "scope": "miniprogram/utils/api.js; intercepted cloud calls",
+  "firstFailure": [
+    "showLoading",
+    "toast:first failed",
+    "firstSettled",
+    "hideLoading"
+  ],
+  "lastFailure": [
+    "showLoading",
+    "secondSettled",
+    "hideLoading",
+    "toast:first failed"
+  ],
+  "pendingCounterBalanced": true,
+  "warningInSimulator": "unverified",
+  "cloudWrites": 0
+}

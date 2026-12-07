@@ -1,0 +1,29 @@
+{
+  "case": "QA414",
+  "date": "2026-12-06",
+  "target": "P33 驿站账号审核模拟器空态、合成续页失败恢复及身份边界",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "device": "微信开发者工具原项目模拟器，iPhone 6/7/8，375x667，显示比例 62%",
+    "package": "本地源码模拟器；未直接运行公众平台体验包",
+    "identity": "模拟器现有管理员会话；分页脚本使用合成管理员和申请"
+  },
+  "simulatorReadback": [
+    "从管理看板实点驿站账号审核，路径 admin/stations/stations；正在加载结束后，辅助功能树与截图同步显示暂无待审核申请。",
+    "实点返回管理看板，页面路径回读成功。",
+    "该页面源码只查询 status=pending，没有状态筛选器；本轮没有测试其他状态筛选。"
+  ],
+  "isolatedChecks": {
+    "pagination": "实际 P33 页面接合成 21 条申请：首批 20 条且 hasMore=true，偏移 20 续页失败后保留 20 条并显示错误；重试仍从偏移 20 读取，最终 21 条，读取偏移序列 0,20,20。",
+    "roleChangeDuringNextPage": "首批 20 条后发出偏移 20 读取，在响应前撤销当前管理员角色；迟到响应后 rows=0、loading=false，显示登录身份已变化，请重新加载。",
+    "existingReviewBoundaries": "station-review-identity-boundaries 4/4，qa308 正常与发出后身份变化两阶段通过，qa255 四管理页角色读取 8/8。",
+    "jest": "55 suites / 653 tests passed"
+  },
+  "limits": [
+    "模拟器当前没有真实待审核申请，未验证非空列表画面、真实分页或审批与角色授予。",
+    "合成接口全部本地拦截；未向云端写入审核结果。",
+    "本地源码模拟器结果不等同于已上传体验包验收。"
+  ],
+  "newDecisionRequired": false,
+  "existingPendingDecisions": ["QA403", "QA404", "QA413"]
+}

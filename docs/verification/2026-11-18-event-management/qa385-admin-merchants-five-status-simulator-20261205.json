@@ -1,0 +1,27 @@
+{
+  "case": "QA385",
+  "date": "2026-12-05",
+  "target": "P30 商家入驻审核原项目模拟器五状态筛选与实际页面隔离回归",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "device": "微信开发者工具原项目模拟器，iPhone 6/7/8，375x667，显示比例 62%",
+    "package": "本地源码模拟器；非直接运行体验版 0.1.16",
+    "identity": "现有管理员会话"
+  },
+  "readback": [
+    "从管理看板实点商家入驻与服务审核，路径为 admin/merchants/merchants。",
+    "待审核、已通过、已拒绝、已停用、全部五个状态逐一实点选择，均先显示正在加载，再显示对应状态名与暂无符合条件的商家。"
+  ],
+  "isolatedCheck": {
+    "command": "node docs/verification/2026-11-18-event-management/admin-merchant-boundaries.cjs",
+    "result": "15/15 passed",
+    "exitCode": 0,
+    "scope": "合成身份与拦截 API 的审核确认、重复点击、换人/离页、迟到结果及服务状态边界"
+  },
+  "limits": [
+    "当前模拟器会话没有非空商家，未实点审核或服务上下架，也未读取真实营业执照。",
+    "隔离用例的审核与服务写入仅被本地夹具接收，云端业务写入 0。",
+    "未直接运行体验版 0.1.16 包。"
+  ],
+  "newDecisionRequired": false
+}

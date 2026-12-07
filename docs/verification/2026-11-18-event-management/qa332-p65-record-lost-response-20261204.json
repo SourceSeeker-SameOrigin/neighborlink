@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-04",
+  "scope": "actual P65 page and station entry with local transaction fixture; first successful recordDelivery response dropped",
+  "source": {"miniprogramTree": "ee8d7b275180d24474e54e811c473d22f630a096", "stationTree": "176da36a51aeb2f28cec8c44a304e64409e1623c"},
+  "failedDelivery": {
+    "command": "node docs/verification/2026-11-18-event-management/qa332-p65-record-lost-response.cjs",
+    "result": "pass for reproduction",
+    "afterLostResponse": "server item failed, page item still pending with synthetic lost-response error and busy false",
+    "afterSecondConfirmation": "two recordDelivery calls, one transaction update; second rejected as already processed, page still pending",
+    "afterManualRead": "page item failed, error cleared, old action blocked",
+    "ledgerCount": 0
+  },
+  "deliveredLastItem": {
+    "command": "node docs/verification/2026-11-18-event-management/qa332-p65-delivered-lost-response.cjs",
+    "result": "pass for reproduction",
+    "afterLostResponse": "server item delivered and batch done, page item still pending with synthetic lost-response error and busy false",
+    "afterSecondClick": "second consent check, no second media call or recordDelivery call; page still pending",
+    "afterManualRead": "page item delivered, error cleared",
+    "mediaCalls": 1,
+    "recordDeliveryCalls": 1,
+    "ledgerCount": 1,
+    "grossFen": 50,
+    "providerFen": 40
+  },
+  "limits": "No real network failure, cloud transaction, camera, storage or live experience-version request was used. Existing manual read resolves both synthetic stale states; real user frequency is unknown."
+}

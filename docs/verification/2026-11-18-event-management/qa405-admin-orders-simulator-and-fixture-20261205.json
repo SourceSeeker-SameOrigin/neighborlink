@@ -1,0 +1,25 @@
+{
+  "case": "QA405",
+  "date": "2026-12-05",
+  "environment": "微信开发者工具原项目 iPhone 6/7/8 模拟器，本地源码；不是已上传的体验版包",
+  "page": "P19 admin/orders/orders",
+  "observed": [
+    "从“我的”进入管理看板再进入订单管理，管理员首次加载的辅助功能树显示“正在加载…”，未出现“物业只读视图”。",
+    "加载完成后显示管理员导出入口和 3 张现有订单卡片：待接单、已取消、已关闭。",
+    "订单状态滚轮可打开；尝试继续切换时窗口返回 noWindowsAvailable / cgWindowNotFound，未取得可靠的第二次选择及最终筛选回读。",
+    "误点进入一张现有订单详情并返回；只读查看，未点指派、取消、退款或导出。"
+  ],
+  "isolatedChecks": [
+    "qa374-admin-orders-paging-control.cjs：续页失败原偏移重试、旧续页迟到不覆盖新筛选，退出码 0。",
+    "qa201-provider-hall-filter-pagination-repro.cjs：P15 原始偏移和证书过滤三组对照，退出码 0。",
+    "task-release-boundaries.cjs：补已审服务员档案夹具后 36/36 通过。",
+    "task-report-media-boundaries.cjs：补已审服务员档案夹具后 97/97 通过。",
+    "qa314-media-refresh-forbidden-navigation-repro.cjs：静默媒体刷新禁权跳转边界退出码 0。"
+  ],
+  "limitations": [
+    "模拟器中未复看 P40 的 loading/toast 警告，也未验证 P19 连续筛选的真实弱网时序。",
+    "微信公众平台体验版页面标签可列出，但页面绑定读取超时，本轮未回读当前平台版号。",
+    "两个旧 P16 脚本初次失败来自缺少当前页面要求的获批服务员档案夹具；补齐后全部通过，不作为产品回归。",
+    "本轮模拟器执行了实际只读云请求，次数和费用未独立核算；隔离脚本没有真实云业务写入。"
+  ]
+}

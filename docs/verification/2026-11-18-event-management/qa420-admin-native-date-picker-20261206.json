@@ -1,0 +1,39 @@
+{
+  "id": "QA420",
+  "date": "2026-12-06",
+  "environment": "微信开发者工具原项目，iPhone 6/7/8 模拟器，字体 23，本地源码；不是公众平台已上传体验包",
+  "observations": [
+    {
+      "page": "P31 admin/recycle/recycle",
+      "field": "from",
+      "pageBefore": "2026-12-01",
+      "pickerCentered": "2026-11-30",
+      "action": "不滚动，直接确定",
+      "pageAfter": "2026-11-30"
+    },
+    {
+      "page": "P31 admin/recycle/recycle",
+      "field": "to",
+      "pageBefore": "2026-12-06",
+      "pickerCentered": "2026-12-05",
+      "action": "取消",
+      "pageAfter": "2026-12-06"
+    },
+    {
+      "page": "P24 admin/settlements/settlements",
+      "field": "from",
+      "pageBefore": "2026-12-01",
+      "pickerCentered": "2026-11-30",
+      "action": "不滚动，直接确定",
+      "pageAfter": "2026-11-30"
+    }
+  ],
+  "crossPageReadback": "P31 从 2026-12-01 无滚动确认后改为 2026-11-30；实点进入 P32，回收企业月度对账、珺悦国际、开始 2026-11-30、结束 2026-12-06 均回读一致。未生成 CSV。",
+  "sourceInspection": "P24/P31 使用 picker mode=date，value 直接绑定 YYYY-MM-DD 字符串，事件保存 detail.value；未发现业务代码主动减一天。P18/P21/P29/P32 等其他原生日期控件未由本次交互确认；P19 当前页面没有原生日期控件。P67 先前已用受控 31 日列表替换原生日期滚轮。",
+  "isolatedChecks": "QA34 9/9、QA35 9/9、QA43–45 15/15、QA209 跨北京时间午夜和管理员草稿恢复均通过；这些检查未覆盖原生滚轮的显示日期，因此不抵消本轮模拟器复现。",
+  "rootCause": "未知；不能区分微信开发者工具原生日期控件、设备时区或其他层的责任，也不能推断已上传体验包和真实手机同样发生。",
+  "businessImpact": "若管理员不滚动直接确认或按滚轮视觉日期选择，页面条件可能变成前一天；P31 的改变已跨页传入 P32，若随后导出可能查询错误期间。本轮未导出或生成结算。",
+  "limits": ["P32 自身日期滚轮未打开，不能算同页复现", "P18 看板日期字段多次点击未取得原生滚轮，不能算已复现或已排除；续验见 QA421", "P24 返回管理看板后重入默认值未回读", "未执行结算预览、生成或真实 CSV 导出"],
+  "newDecisionRequired": true,
+  "pendingDecision": "QA420，完整 5W2H 和推荐 A 见 pending-decisions-after-qa269-20261129.md"
+}

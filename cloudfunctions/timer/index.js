@@ -47,8 +47,11 @@ exports.main = async (event = {}) => {
   await run('refundRecovery', () => ({ 'refunds.status': command.in(['processing', 'failed']) }), async order => {
     for (const refund of order.refunds.filter(item => item.status !== 'success' && order.payment.mode === 'wechat')) {
       try {
-        if (refund.status === 'processing' && !refund.dispatchedAt) await payments.dispatchRefund(order, refund);
-        else await payments.setRefundResult(order._id, refund, await payments.verifyRefund(order, refund));
+        const retryEventRefund = order.kind === 'event_signup' && refund.key === 'event_auto_refund_' + order._id &&
+          refund.status === 'failed';
+        if (!refund.dispatchedAt && (refund.status === 'processing' || retryEventRefund)) {
+          await payments.dispatchRefund(order, refund);
+        } else await payments.setRefundResult(order._id, refund, await payments.verifyRefund(order, refund));
       } catch (error) { console.error('退款核对待重试', order._id, error.code || 'E_PAYMENT'); }
     }
   });
@@ -86,16 +89,34 @@ exports.main = async (event = {}) => {
   } catch (error) { results.membershipTasks = { failed: true }; console.error('月卡任务查询失败', error.code || 'E_INTERNAL'); }
   try {
     const expiredVacantCards = await server.all('memberships', { status: 'active', serviceCode: 'vacant', endAt: command.lte(now) });
-    results.expireMemberships = await db.collection('memberships').where({ status: 'active', endAt: command.lte(now) })
+    const ordinary = await db.collection('memberships').where({ status: 'active', serviceCode: command.neq('vacant'), endAt: command.lte(now) })
       .update({ data: { status: 'expired' } });
-    results.expireVacantSecrets = { removed: 0, failed: 0 };
+    results.expireMemberships = { stats: { updated: ordinary.stats?.updated || 0 }, failed: 0 };
     for (const card of expiredVacantCards) {
       try {
-        const result = await db.collection('secrets').doc('s_' + card._id).remove();
-        if (result.stats && result.stats.removed) results.expireVacantSecrets.removed++;
-      } catch (error) { results.expireVacantSecrets.failed++; console.error('空置房门锁密文清理失败', card._id, error.code || 'E_INTERNAL'); }
+        const result = await db.collection('memberships').where({ _id: card._id, status: 'active', serviceCode: 'vacant', endAt: command.lte(now) })
+          .update({ data: { status: 'expired', secretCleanupPending: true } });
+        if (result.stats?.updated) results.expireMemberships.stats.updated++;
+      } catch (error) { results.expireMemberships.failed++; console.error('空置房月卡到期标记失败', card._id, error.code || 'E_INTERNAL'); }
     }
   } catch (error) { results.expireMemberships = { failed: true }; console.error('月卡到期处理失败', error.code || 'E_INTERNAL'); }
+  results.expireVacantSecrets = { removed: 0, failed: 0 };
+  try {
+    const pending = await server.all('memberships', { secretCleanupPending: true });
+    for (const card of pending) {
+      if (card.serviceCode !== 'vacant' || card.status !== 'expired' || !(card.endAt <= now)) {
+        results.expireVacantSecrets.failed++;
+        console.error('空置房门锁密文清理标记异常', card._id);
+        continue;
+      }
+      try {
+        const result = await db.collection('secrets').doc('s_' + card._id).remove();
+        if (result.stats?.removed) results.expireVacantSecrets.removed++;
+        await db.collection('memberships').where({ _id: card._id, status: 'expired', secretCleanupPending: true })
+          .update({ data: { secretCleanupPending: false, secretCleanedAt: now } });
+      } catch (error) { results.expireVacantSecrets.failed++; console.error('空置房门锁密文清理失败', card._id, error.code || 'E_INTERNAL'); }
+    }
+  } catch (error) { results.expireVacantSecrets.failed++; console.error('待清理门锁密文查询失败', error.code || 'E_INTERNAL'); }
   try { results.payouts = await payout.runPending(); }
   catch (error) { results.payouts = { failed: true }; console.error('提现查单任务失败', error.code || 'E_PAYOUT'); }
   try {

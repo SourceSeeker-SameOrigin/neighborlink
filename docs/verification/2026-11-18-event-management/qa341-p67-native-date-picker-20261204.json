@@ -1,0 +1,40 @@
+{
+  "case": "QA341",
+  "date": "2026-12-04",
+  "page": "elder/escort",
+  "environment": {
+    "project": "jinlin original WeChat DevTools project",
+    "device": "iPhone 5 simulator",
+    "viewport": "320x568",
+    "fontSize": 23,
+    "hostTimeAtObservation": "approximately 2026-12-04 08:22 PST",
+    "beijingTimeAtObservation": "approximately 2026-12-05 00:22 CST",
+    "experienceVersion": "not verified in this run"
+  },
+  "observations": [
+    { "step": "initial page", "pageDate": "2026-12-06", "featureClosed": true, "submitDisabled": true },
+    { "step": "open native date picker", "selectedPickerDate": "2026-12-05", "userScrolled": false },
+    { "step": "confirm without scrolling", "pageDate": "2026-12-05" },
+    { "step": "reopen native date picker", "selectedPickerDate": "2026-12-04", "userScrolled": false }
+  ],
+  "sourceInspection": {
+    "pickerValue": "escortDateNeedsSelection ? escortDateStart : form.date",
+    "changeHandler": "stores event.detail.value without timezone arithmetic",
+    "beijingDateHelper": "uses UTC calendar fields after +08:00 shift",
+    "rootCause": "unknown"
+  },
+  "regression": {
+    "dateRangeZonesPassed": ["Asia/Shanghai", "UTC", "America/Los_Angeles"],
+    "startTimeMinuteCasesPassed": 23040,
+    "sharedServiceFormSessionCasesPassed": 35
+  },
+  "incomplete": [
+    "real WeChat phone and current experience version",
+    "picker event value on second confirmation",
+    "lower-half layout and keyboard",
+    "DevTools window returned cgWindowNotFound repeatedly"
+  ],
+  "realOrders": 0,
+  "cloudWrites": 0,
+  "productCodeChanged": false
+}
