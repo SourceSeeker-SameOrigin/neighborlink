@@ -1,0 +1,31 @@
+{
+  "case": "QA394",
+  "date": "2026-12-05",
+  "target": "P51–P55 喂宠与商家续验",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "device": "原项目微信开发者工具窗口本轮连续三次读取失败：cgWindowNotFound / Invalid app / cgWindowNotFound",
+    "package": "隔离脚本运行本地源码；非直接运行体验版 0.1.16",
+    "identity": "合成住户、服务员和商家"
+  },
+  "isolatedChecks": [
+    "pet-dates.cjs：Asia/Shanghai、UTC、America/Los_Angeles 三时区日期边界、跨年、迟到报价、多日草稿与原单恢复，退出码 0。",
+    "pet-owner.cjs：住户草稿归属和切换 8 项通过，退出码 0。",
+    "pet-fulfilment.cjs：履约、漏次、重放、取消、改派、退款及 30 次上门边界 23/23 通过，退出码 0。",
+    "pet-report-media.cjs：合成照片/视频规则、本人签名链接、跨订单拒绝和媒体刷新，退出码 0。",
+    "qa272-pet-work-first-session-repro.cjs：P52 首访 4 项对照通过、0 项边界失败，退出码 0。",
+    "pet-work-action-boundaries.cjs：P52 页面弹窗、拍摄回页、上传与迟到写入 94/94 通过，退出码 0。",
+    "application-identity-boundaries.cjs：商家/驿站申请身份边界 9/9 通过，退出码 0。",
+    "qa56-regression.cjs：商家/驿站迟到提交、上传、身份切换与只读重试 33/33 通过，退出码 0。",
+    "merchant-workbench-boundaries.cjs：P55 工作台首次读取、失败重试与身份隔离 21/21 通过，云写入 0。",
+    "merchant-service-boundaries.cjs：P56 相关服务页面合成边界 45/45 通过，云写入 0。"
+  ],
+  "finding": "旧 qa231-first-session-races.cjs 使用已过期的服务员资料夹具，初次失败不能单独归因为产品；按当前获批档案补齐后，P15 同账号跨小区首次会话仍发出一次旧范围的只读 provider.myStatus 请求，另用 QA395 专项脚本稳定复现。",
+  "limits": [
+    "本轮没有新的 P51–P55 模拟器界面回读，工具窗口错误不作为产品故障。",
+    "隔离脚本中的业务写入发生在合成数据库或被拦截；没有真实云端履约、申请、上传或提现。",
+    "QA320 已获用户批准 A 并实施，P16/P52 验收表中的旧待决措辞已修正；真实门锁密钥和审计仍未签收。"
+  ],
+  "newDecisionRequired": true,
+  "decision": "QA395"
+}

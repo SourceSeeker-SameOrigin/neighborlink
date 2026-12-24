@@ -1,0 +1,29 @@
+{
+  "case": "QA350",
+  "date": "2026-12-04",
+  "target": "P67 lower-form interaction at narrow width and large font",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "appid": "wx2908c7661d0ed153",
+    "page": "elder/escort",
+    "device": "iPhone 5, 320x568, simulator display scale 62%, font 23",
+    "projectMiniprogramTree": "3e57790b55dc33af52a8c01a82d527fdf1ee0893",
+    "experienceVersion": "user confirmed 0.1.15 on platform; this interaction was in the local project simulator"
+  },
+  "observations": [
+    "The lower form, service disclaimer, feature-closed error, retry-quote button and fixed price bar were reachable by vertical scrolling without observed horizontal clipping.",
+    "At one two-hour block, the visible start-time hint was 07:00–22:00.",
+    "At four two-hour blocks, the visible start-time hint changed to 07:00–16:00.",
+    "The out-of-range value 14 displayed 请填写 1 至 4 档服务时长，每档 2 小时。; the value was corrected to 4.",
+    "The pickup switch changed from unchecked to checked and back to unchecked.",
+    "Clicking 重新报价 retained 该功能暂未开放; amount stayed ¥-- and 确认下单 remained disabled.",
+    "At the end, service blocks were restored to 1 and pickup to unchecked; the start-time hint returned to 07:00–22:00."
+  ],
+  "result": "passed for the observed lower-form controls and closed-feature guard",
+  "limits": [
+    "No quote success, actual booking, keyboard behavior or multi-width visual acceptance was established.",
+    "This was the local simulator, not an independent execution of the platform 0.1.15 business package."
+  ],
+  "orderSubmitClicks": 0,
+  "newDecisionRequired": false
+}

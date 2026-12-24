@@ -1,0 +1,22 @@
+{
+  "case": "QA367",
+  "date": "2026-12-05",
+  "target": "P18 administrator entry and role-bound dashboard readback",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "frontendTree": "3e57790b55dc33af52a8c01a82d527fdf1ee0893",
+    "device": "iPhone 5, 320x568, display 62%, font 23",
+    "scope": "Local original project in WeChat developer-tool simulator plus intercepted synthetic P18 role controls; no live experience-package version readback"
+  },
+  "observations": [
+    "The current signed-in simulator session showed 管理员后台 / 进入管理后台 in the P10 accessibility tree.",
+    "Activating that accessibility element did not yield a P18 path readback. The screenshot remained on an older P13 form frame while the accessibility tree reported P10, so the UI representations were out of sync.",
+    "QA261's two P18 controls passed with synthetic roles: an authorized administrator loaded listCommunities, notificationTemplates and dashboard, ending ready=true; revocation during a read ended ready=false with old metrics cleared and a retry error. The script also passed two P25 controls, outside this P18 acceptance scope."
+  ],
+  "limits": [
+    "The P18 entry click, dashboard visuals, filters and nonzero metrics were not accepted from this simulator attempt. The mismatch does not establish a product navigation defect.",
+    "The QA261 records are synthetic and all cloud calls were intercepted. Actual admin and property cloud reads, cross-community scope and visual signoff remain open.",
+    "No dashboard filter was changed and no business data was written."
+  ],
+  "newDecisionRequired": false
+}

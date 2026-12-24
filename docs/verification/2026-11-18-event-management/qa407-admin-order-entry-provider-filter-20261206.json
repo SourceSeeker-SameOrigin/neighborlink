@@ -1,0 +1,29 @@
+{
+  "case": "QA407",
+  "date": "2026-12-06",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "device": "微信开发者工具原项目模拟器，iPhone 6/7/8，显示比例 62%",
+    "package": "本地源码模拟器；不是微信公众平台已上传的体验版包",
+    "identity": "现有已登录住户兼管理员"
+  },
+  "simulatorReadback": [
+    "从“我的”进入管理看板，再进入 P19 订单管理；加载完成后“全部”显示 3 张现有订单卡片，其中 1 张待接单。",
+    "多次点击待接单卡片正文及“查看详情”后，当前页面路径仍为 admin/orders/orders；本轮没有取得 P20 详情页回读。此前 QA368 曾成功从同一类卡片进入详情，因此本轮只记录导航未成功，原因未定，不判为稳定产品缺陷。",
+    "从 P19 返回看板进入 P21 服务员审核；“待审核”加载结束显示“暂无记录”。",
+    "原生滚轮从“待审核”切到“已通过”并确认，筛选栏回读“已通过”，加载结束仍为“暂无记录”；返回管理看板成功。"
+  ],
+  "isolatedChecks": [
+    "admin-orders-boundaries.cjs 新增有效管理员点击当前卡片应 navigateTo 到详情的断言；导航记录格式修正后通过。",
+    "admin-order-detail-boundaries.cjs 5 项通过；仅合成订单及拦截云调用。",
+    "qa372-provider-filter-request-control.cjs 3 组通过；五状态参数、旧结果隔离和失败重试均为合成请求。"
+  ],
+  "limits": [
+    "P20 非空详情本轮未签收；QA368 的既往实景证据仍保留，需在稳定模拟器中重试并排查点击事件是否到达页面 open。",
+    "P21 当前账号审核列表为空，未执行审核、停用、资质图片预览等业务操作。",
+    "本地模拟器不是已上传的 0.1.16 体验版；公众平台当前版本本轮未回读。",
+    "模拟器只读云请求次数及费用未独立审计；隔离脚本真实云调用和业务写入均为 0。"
+  ],
+  "newDecisionRequired": false,
+  "existingPendingDecisions": ["QA403", "QA404"]
+}

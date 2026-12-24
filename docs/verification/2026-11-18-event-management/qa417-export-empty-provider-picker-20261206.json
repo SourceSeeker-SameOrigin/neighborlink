@@ -1,0 +1,20 @@
+{
+  "id": "QA417",
+  "date": "2026-12-06",
+  "target": "P32 admin/exports/exports，人工结算账目空服务员选择器",
+  "environment": "微信开发者工具原项目 iPhone 6/7/8 本地源码模拟器，非公众平台体验版包",
+  "entry": "管理看板数据导出入口",
+  "observed": [
+    "默认人工结算账目表单显示收款对象：服务员，服务员：暂无已审核服务员。",
+    "点击暂无已审核服务员文字后，没有取消/确定原生弹层；字段与页面路径未变化。",
+    "返回管理看板成功。"
+  ],
+  "sourceCrossCheck": "exports.wxml 的服务员 picker 在 busy 或 providers.length 为 0 时 disabled；exports.js 的 select 对空 providers 返回。",
+  "result": "当前空服务员目录的选择器禁用行为经模拟器实点回读。",
+  "limits": [
+    "收款对象滚轮本轮未取得弹层，未切到商家，空商家目录尚未原生回读。",
+    "未点击生成并打开 CSV；空选择器阻止导出的业务反馈及真实文件未验证。",
+    "本地模拟器结果不能证明已上传的 0.1.16 体验包行为。"
+  ],
+  "newDecisionRequired": false
+}

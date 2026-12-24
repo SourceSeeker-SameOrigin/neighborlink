@@ -1,0 +1,102 @@
+{
+  "case": "QA345",
+  "date": "2026-12-04",
+  "scope": "approved QA324, QA330, QA333, QA341 recommendations",
+  "approval": {
+    "decision": "user said implement the pending decisions",
+    "deviceRule": "user said all real-phone verification may use the simulator",
+    "platformReadbackBeforeUpload": "user refreshed WeChat public platform and reported experience version 0.1.14",
+    "platformReadbackAfterUpload": "user refreshed WeChat public platform and confirmed experience version 0.1.15"
+  },
+  "git": {
+    "branch": "fix/dev-integration",
+    "productCommit": "1b1b73052b6e3b10111f231ddd78ff915a5fa562",
+    "productMiniprogramTree": "3e57790b55dc33af52a8c01a82d527fdf1ee0893",
+    "previousExperienceMiniprogramTree": "3661cec00bee51f93f0ea6797cdb873b1076ea2b",
+    "frontFilesChangedSincePreviousExperience": [
+      "elder/escort.wxml",
+      "station/batch/batch.js",
+      "station/batch/batch.wxml",
+      "utils/media.js",
+      "utils/service-form.js"
+    ]
+  },
+  "qa333": {
+    "implementation": "recordDelivery response errors trigger a same-batch read-only providerBatch lookup; no automatic recordDelivery resend",
+    "localCrossLayerCasesPassed": 5,
+    "proof": "qa342-p65-record-result-reconcile.cjs",
+    "limits": ["synthetic local transactions", "no real weak-network test", "not yet in experience version"]
+  },
+  "qa330": {
+    "implementation": [
+      "recheck consent after camera selection and before cloud upload",
+      "track new photo IDs locally until server proof is known",
+      "only delete a scoped, unreferenced batch photo after ownership validation",
+      "store a hash tombstone to reject a late recordDelivery using a discarded photo",
+      "retain server-side pending deletion records and expose retry when deletion fails"
+    ],
+    "localPageMediaStationCasesPassed": 6,
+    "localStationEntryCasesPassed": 5,
+    "proof": ["qa343-station-photo-cleanup.cjs", "qa344-p65-photo-revocation-cross-layer.cjs"],
+    "devCloud": {
+      "environment": "cloud1-d4gbpd8zx89564fb6",
+      "function": "station",
+      "deployment": "CloudBase CLI code update reported Code updated; function returned to Active/Available",
+      "packageFilesBefore": 5793,
+      "businessSourcesAfterMatchingStagedPackage": 77,
+      "businessSourcesChangedFromPriorPackage": ["index.js", "lib/shared/station.js"],
+      "entrySha256": "5118afe0fcfafea0770708a6de9761984b51d975334a2c90d1ed148bc0e5376b",
+      "sharedStationSha256": "9659c725812d8b3952b34847ae629e045e0348c13b2758378d1fa7e20db80d8a",
+      "selectedRuntimeConfiguration": "unchanged on readback"
+    },
+    "limits": [
+      "no real delivery actor or cloud storage deletion was invoked",
+      "if cloud upload writes a file but returns no file ID, that object cannot be targeted by this cleanup"
+    ]
+  },
+  "qa341": {
+    "oldPicker": "selected date was one day before page date in three simulator presets",
+    "newPicker": "31 Beijing-calendar dates from today through day 30",
+    "localDateRangeZonesPassed": ["Asia/Shanghai", "UTC", "America/Los_Angeles"],
+    "simulator": [
+      {
+        "preset": "iPhone 6/7/8 375x667, font 16",
+        "steps": [
+          "page 2026-12-05; open list; selected 2026-12-05",
+          "confirm without scrolling; page stayed 2026-12-05",
+          "scroll one slot; selected 2026-12-06; confirm; page became 2026-12-06",
+          "reopen; selected 2026-12-06; cancel"
+        ]
+      },
+      {
+        "preset": "iPhone 5 320x568, font 23",
+        "steps": [
+          "page 2026-12-06; open list; selected 2026-12-06",
+          "confirm without scrolling; page stayed 2026-12-06"
+        ]
+      }
+    ],
+    "limits": ["simulator only", "not every list entry scrolled", "not yet in experience version"]
+  },
+  "qa324": {
+    "confirmedCurrentExperienceVersion": "0.1.14",
+    "proposedNextExperienceVersion": "0.1.15",
+    "appid": "wx2908c7661d0ed153",
+    "uploadCompleted": true,
+    "uploadTool": "official WeChat DevTools CLI using the running IDE port 16008",
+    "uploadResult": "exit code 0 and check-mark upload",
+    "uploadBytes": 1405764,
+    "uploadDescription": "QA324 QA330 QA333 QA341 体验版联调修复",
+    "platformConfirmedExperienceVersion": "0.1.15",
+    "platformReadbackSource": "user report after refresh; Codex could not independently read the restricted platform page",
+    "autoReview": "official DevTools CLI preview escalation was rejected because specific non-public source/build payload and WeChat preview destination authorization were insufficient; review explicitly prohibited workarounds",
+    "authorizationResolution": "user explicitly authorized the fixed tree, AppID, WeChat preview/experience destination and 0.1.15 overwrite; official upload then succeeded",
+    "remaining": "experience-version business flow and real cloud transaction/storage acceptance are not established by version readback"
+  },
+  "regression": {
+    "jestSuitesPassed": 55,
+    "jestTestsPassed": 653,
+    "realCloudBusinessCalls": 0,
+    "realOrders": 0
+  }
+}

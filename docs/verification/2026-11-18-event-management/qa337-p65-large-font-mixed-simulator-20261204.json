@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-04",
+  "scope": "isolated WeChat developer simulator, iPhone 5 320x568, font size 23, display scale 60%",
+  "tool": "微信开发者工具 Stable 2.01.2510290 / WeChatLib 3.18.2",
+  "project": "/tmp/jinlin-qa325-p65-20261204",
+  "environment": "touristappid; station API and uploadPhotos intercepted by local synthetic stubs; uploadPhotos returned a synthetic file ID without opening a camera or cloud storage",
+  "sourceMatch": "P65 batch.js, batch.wxml, batch.wxss and batch.json were byte-identical to the current product page in QA336",
+  "observed": [
+    "After the synthetic accept and start failure-retry sequences, both pending doors and their action buttons were visible.",
+    "Clicking the first door's 拍照并登记送达 showed 已送达 with a timestamp; the summary changed to one pending and one delivered.",
+    "The second door's editable native 未送达 modal accepted QA337-no-answer. Confirming showed 未送达 · QA337-no-answer; the summary changed to zero pending and one delivered.",
+    "The final simulator screenshot displayed both result cards and no old action buttons for either processed door."
+  ],
+  "result": "partial simulator pass for mixed delivered/failed page interaction and rendered state",
+  "limits": "The media utility is a stub, so no camera, real photo, cloud file, server transaction or billing was exercised. The screenshot's far right edge was covered by the IDE pane; full-width clipping and physical-device behavior remain unverified. The actual experience version did not run."
+}

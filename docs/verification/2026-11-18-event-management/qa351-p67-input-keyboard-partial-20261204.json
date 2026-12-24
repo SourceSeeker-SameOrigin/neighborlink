@@ -1,0 +1,23 @@
+{
+  "case": "QA351",
+  "date": "2026-12-04",
+  "target": "P67 hospital and department input, with keyboard visibility audit",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "appid": "wx2908c7661d0ed153",
+    "page": "elder/escort",
+    "device": "iPhone 5, 320x568, simulator display scale 62%, font 23",
+    "projectMiniprogramTree": "3e57790b55dc33af52a8c01a82d527fdf1ee0893",
+    "experienceVersion": "user confirmed 0.1.15 on platform; this was a local project simulator interaction"
+  },
+  "observations": [
+    "The hospital and department fields each displayed synthetic input after coordinate focus and paste.",
+    "The fixed price bar remained visible and 确认下单 remained disabled while the feature was closed.",
+    "The developer simulator did not show a native software keyboard during these input attempts, so keyboard overlap was not observed or passed.",
+    "Both synthetic fields were cleared; 请输入医院名称 and 请输入科室 placeholders were visible again."
+  ],
+  "toolingNote": "AX-element clicks did not reliably move input focus; coordinate clicks were used. Character typing sometimes produced only part of the requested text, so paste was used for the synthetic sample. This observation alone does not establish a product input defect.",
+  "result": "partial: input display and cleanup observed; keyboard overlay not assessed",
+  "orderSubmitClicks": 0,
+  "newDecisionRequired": false
+}

@@ -1,0 +1,32 @@
+{
+  "case": "QA381",
+  "date": "2026-12-05",
+  "target": "P25 功能开关实际页面隔离回归",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "package": "本地源码和合成身份；非直接运行体验版 0.1.16",
+    "cloudWrites": 0
+  },
+  "commands": [
+    {
+      "command": "node docs/verification/2026-11-18-event-management/admin-feature-boundaries.cjs",
+      "result": "12/12 passed",
+      "exitCode": 0
+    },
+    {
+      "command": "node docs/verification/2026-11-18-event-management/qa261-admin-dashboard-features-role-control.cjs",
+      "result": "4/4 passed，其中 P25 2/2",
+      "exitCode": 0
+    }
+  ],
+  "coverage": [
+    "P25 小区与全局切换、目标小区读取、重复提交、失败后只读重试。",
+    "管理员换人、撤权、页面隐藏和迟到读写结果不恢复旧开关。"
+  ],
+  "limits": [
+    "两个脚本均使用合成身份与被拦截 API；不证明云端实际开关写入或回读。",
+    "原项目模拟器返回看板时 Computer Use 两次报 noWindowsAvailable，本轮未取得新的 P25 UI 回读；不作为产品缺陷。",
+    "未改真实开关、未直接运行体验版 0.1.16 包。"
+  ],
+  "newDecisionRequired": false
+}

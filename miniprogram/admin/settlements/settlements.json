@@ -1,4 +1,4 @@
 {
   "navigationBarTitleText": "结算",
-  "usingComponents": { "empty-state": "/components/empty-state/index" }
+  "usingComponents": { "empty-state": "/components/empty-state/index", "admin-date-choice": "/components/admin-date-choice/index" }
 }

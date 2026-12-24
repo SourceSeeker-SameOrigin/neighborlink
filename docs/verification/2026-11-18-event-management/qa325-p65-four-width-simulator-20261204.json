@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-04",
+  "scope": "P64 accept and P65 start/failed-delivery interactions in an isolated WeChat DevTools tourist simulator",
+  "tool": "微信开发者工具 Stable 2.01.2510290 / WeChatLib 3.18.1",
+  "project": "/tmp/jinlin-qa325-p65-20261204",
+  "source": {
+    "productPage": "miniprogram/station/batch/batch.js",
+    "temporaryPage": "/tmp/jinlin-qa325-p65-20261204/station/batch/batch.js",
+    "pageSha256": "aa6df86a5b42af42e8fefe4a0c92c0910c541b9a9d10c7e115e55a0c9f599f5b",
+    "byteIdentical": true,
+    "miniprogramTree": "ee8d7b275180d24474e54e811c473d22f630a096"
+  },
+  "environment": "touristappid; synthetic two-door batch; all station API requests intercepted locally; no real cloud writes",
+  "widths": [
+    {"device": "iPhone 5", "viewport": "320x568", "font": 16, "displayScale": "60%", "result": "accept first failure and retry, then start first failure and retry; two pending door cards and both action buttons visible"},
+    {"device": "iPhone 6/7/8", "viewport": "375x667", "font": 16, "displayScale": "60%", "result": "accept first failure and retry, then start first failure and retry; two pending door cards and both action buttons visible"},
+    {"device": "iPhone 12/13 Pro", "viewport": "390x844", "font": 16, "displayScale": "60%", "result": "accept first failure and retry, then start first failure and retry; two pending door cards and both action buttons visible"},
+    {"device": "iPhone 14 Pro Max", "viewport": "430x932", "font": 16, "displayScale": "60%", "result": "accept first failure and retry, then start first failure and retry; two pending door cards and both action buttons visible"}
+  ],
+  "failedDeliveryAt430": {
+    "cancel": "native confirmation dialog was cancelled; page still showed two pending items and active action buttons; no recordDelivery call before subsequent confirmation",
+    "confirm": "confirmed with empty optional reason; page AX showed one pending item and first item failed with no reason",
+    "persistedCalls": ["providerHall", "acceptBatch", "providerHall", "acceptBatch", "providerBatch", "startBatch", "startBatch", "providerBatch", "recordDelivery", "providerBatch"],
+    "recordDelivery": {"count": 1, "batchId": "synthetic-batch", "itemId": "synthetic-door-a", "status": "failed", "reason": ""},
+    "persistedItems": ["failed", "pending"]
+  },
+  "handlerBoundaryFollowup": {
+    "scope": "actual P65 page in isolated runtime; synthetic wx.showModal result, not native text input",
+    "pass": 29,
+    "fail": 0,
+    "nonemptyReason": "recordDelivery.reason exactly 合成原因",
+    "emptyReason": "recordDelivery.reason exactly empty string",
+    "cancel": "zero recordDelivery calls",
+    "jest": "55 suites, 653 tests passed"
+  },
+  "limits": [
+    "Optional reason field did not visibly accept attempted text entry; nonempty reason path is unverified.",
+    "Native camera, media upload, real delivery role, real batch, cloud persistence and user visual signoff were not tested.",
+    "The last user-confirmed experience version 0.1.14 predates the QA323 fix; the platform's live version was not independently checked this turn and this simulator result does not verify that version.",
+    "Developer Tools emitted WAWorker internal console errors on some device switches while the page interactions above remained usable; their cause was not established.",
+    "Large-font, keyboard and every interaction at each width remain unverified."
+  ]
+}

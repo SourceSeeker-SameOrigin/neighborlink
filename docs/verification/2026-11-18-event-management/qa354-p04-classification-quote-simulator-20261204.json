@@ -1,0 +1,24 @@
+{
+  "case": "QA354",
+  "date": "2026-12-04",
+  "target": "P04 trash classification consent and quote state",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "appid": "wx2908c7661d0ed153",
+    "device": "iPhone 5, 320x568, display 62%, font 23",
+    "scope": "local original project in WeChat developer-tool simulator; not a platform experience-package readback"
+  },
+  "observations": [
+    "After switching to 普通编译, the accessibility tree showed the home page and its 代扔垃圾 entry. Selecting it changed the page path to pages/service/trash.",
+    "The P04 form loaded with the classification checkbox unchecked, displayed 请确认垃圾已分类, kept the total at ¥-- and disabled 确认下单.",
+    "Checking classification caused a quote refresh and the form displayed 合计 ¥5.00 原价 with 确认下单 enabled.",
+    "Unchecking classification cleared the displayed quote back to ¥--, disabled 确认下单 and restored 请确认垃圾已分类."
+  ],
+  "sourceCrossCheck": "miniprogram/utils/service-form.js defaults trash bags to the string '1'; the accessibility tree did not expose the numeric input value, so no claim about its visual rendering is made.",
+  "limits": [
+    "The developer-tool screenshot remained on the previous P67 page even after 普通编译; P04 visual layout, touch targets and on-screen input rendering are unverified.",
+    "The transient developer-tool internal __subPageFrameEndTime__ error on recompile disappeared in the next console state; no product defect was inferred from it.",
+    "The submit button was not pressed. No order or payment result was observed; cloud request count and quote provenance were not independently traced."
+  ],
+  "newDecisionRequired": false
+}

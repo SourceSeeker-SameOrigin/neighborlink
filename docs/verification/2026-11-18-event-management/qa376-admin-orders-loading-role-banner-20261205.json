@@ -1,0 +1,15 @@
+{
+  "case": "QA376",
+  "date": "2026-12-05",
+  "target": "P19 管理员筛选读取中短暂显示物业只读视图",
+  "observed": "原项目模拟器以管理员会话连续切换待报价、待支付、待接单三次，辅助功能树每次在加载中出现物业只读视图，加载结束消失；导出入口在正常加载结果中可见。",
+  "isolatedReproduction": "实际 P19 页面接合成管理员与拦截的列表响应：读取前 isAdmin=true/readOnly=false，读取中 isAdmin=false/readOnly=true 且身份仍为 admin，成功后恢复 true/false。脚本 qa376-admin-orders-loading-role-banner-repro.cjs 退出 0 表示稳定复现。",
+  "codeCause": "load(true) 为清旧权限显示状态临时设置 isAdmin=false/readOnly=true；模板只根据 readOnly 显示物业只读视图，没有排除加载中和错误态。",
+  "limits": [
+    "辅助功能树确认短暂出现提示，但未测用户在不同网络速度下能看见多久。",
+    "未观察到管理员获得物业权限或数据泄露；仅为角色说明显示错误。",
+    "未直接运行体验版包，也未改业务代码或云端。"
+  ],
+  "newDecisionRequired": true,
+  "recommended": "A：仅在 !loading、!error 且 readOnly 的成功只读结果显示物业提示，保留加载中 isAdmin=false 的安全限制；回归管理员成功/失败、物业成功、换人。B：维持现状，接受提示闪现或错误后误导。"
+}

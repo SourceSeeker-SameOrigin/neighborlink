@@ -1,0 +1,31 @@
+{
+  "case": "QA389",
+  "date": "2026-12-05",
+  "target": "P34-P36 邻里消息与优惠券入口、聊天和领券回归",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "device": "微信开发者工具原项目模拟器，iPhone 6/7/8，375x667，显示比例 62%",
+    "package": "本地源码模拟器；非直接运行体验版 0.1.16",
+    "identity": "现有已登录住户，珺悦国际"
+  },
+  "readback": [
+    "首页“优惠券”标为未开通；实点后弹窗显示“优惠券暂未开通”和本小区尚未开放说明，路径保持 pages/index/index。",
+    "首页“邻里消息”标为未开通；实点后弹窗显示“邻里消息暂未开通”和本小区尚未开放说明，路径保持 pages/index/index。",
+    "两项入口均未进入 P34-P36 业务页面，未执行发消息或领券。"
+  ],
+  "isolatedChecks": [
+    "chat-list-boundaries.cjs：6/6 通过，旧读取、换人、离页和旧会话卡片均受保护。",
+    "qa197-chat-list-cap-repro.cjs：101 条可见、100 条不可见后 1 条可见、同时间 101 条三种合成分页场景退出码 0。",
+    "qa198-chat-room-initial-history-repro.cjs：合成会话首屏 50 条、两页后 101 条、迟到新消息冲突检查退出码 0。",
+    "qa269-idle-chat-community-repro.cjs：同小区允许合成发送，切小区后发送 0 次且后端拒绝，退出码 0。",
+    "qa281-all-page-return-old-business-response-scan.cjs：69 页、128 个可比较场景 affected=[]；P35 旧 chat.open/chat.pull 结果未覆盖新状态。",
+    "qa265-coupon-center-scope-repro.cjs：4/4 通过，跨小区旧券卡及迟到反馈隔离。",
+    "qa266-coupon-pending-community-repro.cjs：2/2 通过，跨小区待确认领取隐藏并保留原小区恢复能力。"
+  ],
+  "limits": [
+    "合成脚本拦截云接口；其中的合成发送、领券和已读写入不代表真实云写入。本轮真实云业务写入 0。",
+    "当前小区 chat/coupons 功能关闭，缺少合法双账号会话和可领券样本；未验消息发送、图片审核、未读/已读、真实发券、库存和重复领取。",
+    "未直接运行体验版 0.1.16 包，未覆盖四宽、原生图片和用户视觉签收。"
+  ],
+  "newDecisionRequired": false
+}

@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-04",
+  "command": "node docs/verification/2026-11-18-event-management/qa329-p65-revocation-race.cjs",
+  "scope": "actual P65 page and station entry with synthetic local transactions and media callback",
+  "source": {"miniprogramTree": "ee8d7b275180d24474e54e811c473d22f630a096", "stationTree": "176da36a51aeb2f28cec8c44a304e64409e1623c"},
+  "beforeConsentCheck": {
+    "result": "pass",
+    "consentAllowed": false,
+    "mediaCalls": 0,
+    "clientDeleteCalls": 0,
+    "recordDeliveryCalls": 0,
+    "itemStatus": "skipped",
+    "ledgerCount": 0
+  },
+  "afterConsentCheckBeforeMediaReturn": {
+    "result": "pass for server-side skip and zero billing; possible photo cleanup gap",
+    "consentInitiallyAllowed": true,
+    "mediaCalls": 1,
+    "clientDeleteCalls": 0,
+    "recordDeliveryStatus": "skipped",
+    "itemStatus": "skipped",
+    "storedPhotoReference": false,
+    "ledgerCount": 0,
+    "newFileDeletionObserved": false
+  },
+  "limits": "No native camera, real upload, cloud storage list, real revocation event or actual orphan file was tested. The synthetic media callback returned a file ID after revocation; source has no cleanup call on this path."
+}

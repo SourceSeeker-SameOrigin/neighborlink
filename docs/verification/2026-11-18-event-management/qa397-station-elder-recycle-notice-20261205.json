@@ -1,0 +1,36 @@
+{
+  "case": "QA397",
+  "date": "2026-12-05",
+  "target": "P61–P69 驿站、助老、回收与公告续验",
+  "environment": {
+    "project": "/Users/waishixiaoxiaoya/IdeaProjects/jinlin",
+    "device": "微信开发者工具原项目模拟器，iPhone 6/7/8，375x667，显示比例 62%",
+    "package": "本地源码模拟器；非直接运行体验版 0.1.16",
+    "identity": "首页为现有已登录住户，珺悦国际；脚本使用合成身份和拦截接口"
+  },
+  "simulatorReadback": [
+    "开发者工具窗口恢复后，从首页分别实点“助老送餐”“陪诊预约”“回收上门”“物业公告”“驿站送上门”；五个入口均标“未开通”，点击后各显示对应“暂未开通”说明弹窗，关闭后仍在首页。",
+    "本轮未进入 P61 或 P66–P69 业务页；首页驿站送上门入口不等于 P61 申请页，不能据入口弹窗推断 P61 当前表单状态。"
+  ],
+  "isolatedChecks": [
+    "qa196-station-apply-result-repro.cjs：P61 合成单次申请及原结果找回，真实云写入 0，退出码 0。",
+    "station-workbench-boundaries.cjs：P62 合成页面边界 38/38，通过；未调用真实云、剪贴板或原生弹窗。",
+    "station-statement-month-boundary.cjs：P62 三设备时区月界与手选月份 12/12，通过。",
+    "station-create-boundaries.cjs、station-create-recovery.cjs：P63 合成建批边界 24/24、恢复 20/20，通过。",
+    "station-worker-boundaries.cjs：P64 合成页面边界 40/40，通过。",
+    "qa207-station-worker-filter-pagination-repro.cjs：P64 正常和隐藏首批均分页到第 21 条，退出码 0。",
+    "station-batch-boundaries.cjs、station-batch-media.cjs：P65 合成页面 29/29、媒体回页 28/28，通过。",
+    "qa328-p65-station-cross-layer.cjs：P65 全失败与一成功一失败合成跨层履约通过，真实云调用 0。",
+    "qa338-station-ledger-rollback.cjs、qa343-station-photo-cleanup.cjs：P65 合成账本写错回滚重试与照片清理边界通过。",
+    "start-times.cjs、date-range.cjs：P67 23040 个分钟级开始时间与服务端校验一致；三设备时区的 31 日范围、跨午夜和找回原单通过。",
+    "service-form-identity-boundaries.cjs、qa247-service-forms-session-repro.cjs：七类服务表单合成身份 23/23、首次会话 35 项对照通过。",
+    "qa241-recycle-session-repro.cjs、recycle-notice-identity-boundaries.cjs：P68 回收会话 2 项对照、P68/P69 身份边界 10/10 通过。",
+    "notice-offset.cjs、notice-scope.cjs：P69 公告分页 16/16、换区与重试场景通过。"
+  ],
+  "limits": [
+    "当前珺悦国际五个首页入口关闭；没有执行真实申请、建批、配送、照片上传、报价、下单、公告发布或下载 CSV。",
+    "脚本运行本地页面和合成数据，不能替代真实权限、云索引、体验版包及业务闭环验收。"
+  ],
+  "newDecisionRequired": false,
+  "pendingDecisionsUnchanged": ["QA373", "QA376", "QA391", "QA395"]
+}

@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-04",
+  "scope": "P65 native editable confirmation dialog with a nonempty failed-delivery reason",
+  "tool": "微信开发者工具 Stable 2.01.2510290 / WeChatLib 3.18.1",
+  "environment": "isolated touristappid simulator; all station APIs intercepted by local synthetic stub",
+  "project": "/tmp/jinlin-qa325-p65-20261204",
+  "source": {
+    "productPage": "miniprogram/station/batch/batch.js",
+    "temporaryPage": "/tmp/jinlin-qa325-p65-20261204/station/batch/batch.js",
+    "pageSha256": "aa6df86a5b42af42e8fefe4a0c92c0910c541b9a9d10c7e115e55a0c9f599f5b",
+    "byteIdentical": true,
+    "miniprogramTree": "ee8d7b275180d24474e54e811c473d22f630a096"
+  },
+  "device": {"model": "iPhone 14 Pro Max", "viewport": "430x932", "font": 16, "displayScale": "60%"},
+  "before": {"firstItem": "failed without reason", "secondItem": "pending", "recordDeliveryCalls": 1},
+  "action": "Clicked second item's 标记未送达; native modal showed editable input; pasted QA326-no-answer, verified its AX value and visual text, then clicked 确定",
+  "after": {
+    "ax": "0 pending; second item showed 未送达 · QA326-no-answer",
+    "screenshot": "second item visibly showed 未送达 · QA326-no-answer",
+    "newRecordDeliveryCalls": 1,
+    "newRecordDeliveryData": {"batchId": "synthetic-batch", "itemId": "synthetic-door-b", "status": "failed", "reason": "QA326-no-answer"},
+    "persistedItems": ["failed", "failed"]
+  },
+  "result": "pass for the isolated native-modal nonempty reason path",
+  "limits": ["No real delivery role, cloud write, native camera or real batch was used.", "The last user-confirmed experience version 0.1.14 predates the QA323 fix; its current platform state was not independently rechecked.", "This verifies one 430-width input path; other widths, large font, physical keyboard and real-device input remain unverified."]
+}

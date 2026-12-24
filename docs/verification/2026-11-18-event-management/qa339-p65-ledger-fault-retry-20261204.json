@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-04",
+  "scope": "actual P65 page and station entry with local transactional fixture; final withdrawn-consent check has one synthetic ledger write failure",
+  "source": {"miniprogramTree": "ee8d7b275180d24474e54e811c473d22f630a096", "stationTree": "176da36a51aeb2f28cec8c44a304e64409e1623c"},
+  "command": "node docs/verification/2026-11-18-event-management/qa339-p65-ledger-fault-retry.cjs",
+  "result": "pass for local cross-layer fault injection",
+  "afterFirstFailure": "server batch assigned and final item pending, ledger zero, no committed write; page item pending with an error and busy false; no media or recordDelivery call",
+  "afterExplicitRetry": "server and page final item skipped, batch done, error cleared; exactly one ledger row with gross 50 fen and provider 40 fen; still no media or recordDelivery call",
+  "afterOldAction": "no additional station request",
+  "limits": "The transaction failure and resident consent state were synthetic. No real cloud transaction, storage, camera, billing settlement or experience-version request was used."
+}
